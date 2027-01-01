@@ -45,16 +45,33 @@ pub fn run(args: &OcrArgs) -> Result<(), SmeltError> {
         let target_fmt = Format::from_name(target_str)
             .ok_or_else(|| SmeltError::usage(format!("unknown target format '{target_str}'")))?;
 
-        let doc = read_document(Format::Markdown, text.as_bytes())
-            .map_err(|e| SmeltError::new(1, format!("ocr parse error: {e}")))?;
+        let bytes = if target_fmt == Format::Pdf
+            && args
+                .file
+                .extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| e.eq_ignore_ascii_case("pdf"))
+        {
+            let original = fs::read(&args.file).map_err(|e| {
+                SmeltError::new(1, format!("cannot read {}: {}", args.file.display(), e))
+            })?;
+            smelt_core::formats::pdf::inject_searchable_text_layer(
+                &original,
+                &[text.to_string()],
+            )
+            .map_err(|e| SmeltError::new(1, format!("searchable pdf error: {e}")))?
+        } else {
+            let doc = read_document(Format::Markdown, text.as_bytes())
+                .map_err(|e| SmeltError::new(1, format!("ocr parse error: {e}")))?;
 
-        let writer = writer_for(target_fmt).ok_or_else(|| {
-            SmeltError::unsupported(format!("no writer available for {target_fmt:?}"))
-        })?;
+            let writer = writer_for(target_fmt).ok_or_else(|| {
+                SmeltError::unsupported(format!("no writer available for {target_fmt:?}"))
+            })?;
 
-        let bytes = writer
-            .write(&doc, target_fmt)
-            .map_err(|e| SmeltError::new(1, format!("ocr write error: {e}")))?;
+            writer
+                .write(&doc, target_fmt)
+                .map_err(|e| SmeltError::new(1, format!("ocr write error: {e}")))?
+        };
 
         if let Some(ref out_path) = args.output {
             fs::write(out_path, &bytes).map_err(|e| {

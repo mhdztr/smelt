@@ -19,7 +19,7 @@ tsv = []
 docx = ["dep:zip"]
 odt = ["dep:zip"]
 epub = ["dep:zip"]
-pdf = ["dep:pdf", "dep:lopdf"]
+pdf = ["dep:lopdf"]
 rayon = ["dep:rayon"]
 
 [dependencies]
@@ -30,7 +30,6 @@ serde = { version = "1", features = ["derive"] }
 thiserror = "2"
 unicode-width = "0.2"
 zip = { version = "2", default-features = false, features = ["deflate"], optional = true }
-pdf = { version = "0.9", optional = true }
 lopdf = { version = "0.34", optional = true }
 rayon = { version = "1", optional = true }
 
