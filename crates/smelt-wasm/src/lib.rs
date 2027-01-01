@@ -21,8 +21,18 @@ fn supported_format_exts() -> Vec<&'static str> {
         Format::Text,
         Format::Csv,
         Format::Tsv,
+        Format::Json,
+        Format::Latex,
+        Format::Man,
+        Format::Org,
+        Format::Rst,
+        Format::AsciiDoc,
         Format::Docx,
         Format::Odt,
+        Format::Xlsx,
+        Format::Ods,
+        Format::Pptx,
+        Format::Odp,
         Format::Epub,
         Format::Pdf,
         Format::Rtf,
@@ -225,8 +235,8 @@ mod tests {
 
     #[test]
     fn unsupported_in_build_errors_actionably() {
-        // office formats like ods have no native reader in any build
-        let err = convert_impl(b"x", Some("ods"), "html", None).expect_err("should fail");
+        // mobi requires optional calibre CLI and has no native reader
+        let err = convert_impl(b"x", Some("mobi"), "html", None).expect_err("should fail");
         assert!(err.contains("no native reader") || err.contains("unknown source"));
     }
 

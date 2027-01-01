@@ -43,6 +43,12 @@ pub fn reader_for(fmt: Format) -> Option<&'static dyn Reader> {
         Format::Text => Some(&formats::text::TextReader),
         Format::Csv => Some(&formats::csv::CsvReader),
         Format::Tsv => Some(&formats::tsv::TsvReader),
+        Format::Json => Some(&formats::json::JsonReader),
+        Format::Latex => Some(&formats::latex::LatexReader),
+        Format::Man => Some(&formats::man::ManReader),
+        Format::Org => Some(&formats::org::OrgReader),
+        Format::Rst => Some(&formats::rst::RstReader),
+        Format::AsciiDoc => Some(&formats::asciidoc::AsciiDocReader),
         Format::Rtf => Some(&formats::rtf::RtfReader),
         #[cfg(feature = "docx")]
         Format::Docx => Some(&formats::docx::DocxReader),
@@ -75,6 +81,12 @@ pub fn writer_for(fmt: Format) -> Option<&'static dyn Writer> {
         Format::Text => Some(&formats::text::TextWriter),
         Format::Csv => Some(&formats::csv::CsvWriter),
         Format::Tsv => Some(&formats::tsv::TsvWriter),
+        Format::Json => Some(&formats::json::JsonWriter),
+        Format::Latex => Some(&formats::latex::LatexWriter),
+        Format::Man => Some(&formats::man::ManWriter),
+        Format::Org => Some(&formats::org::OrgWriter),
+        Format::Rst => Some(&formats::rst::RstWriter),
+        Format::AsciiDoc => Some(&formats::asciidoc::AsciiDocWriter),
         Format::Rtf => Some(&formats::rtf::RtfWriter),
         #[cfg(feature = "docx")]
         Format::Docx => Some(&formats::docx::DocxWriter),
@@ -119,7 +131,18 @@ mod tests {
 
     #[test]
     fn dispatch_covers_native_formats_only() {
-        for fmt in [Format::Text, Format::Csv, Format::Tsv, Format::Rtf] {
+        for fmt in [
+            Format::Text,
+            Format::Csv,
+            Format::Tsv,
+            Format::Json,
+            Format::Latex,
+            Format::Man,
+            Format::Org,
+            Format::Rst,
+            Format::AsciiDoc,
+            Format::Rtf,
+        ] {
             assert!(reader_for(fmt).is_some(), "reader for {fmt:?}");
             assert!(writer_for(fmt).is_some(), "writer for {fmt:?}");
         }

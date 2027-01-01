@@ -5,6 +5,7 @@
 //! This module also hosts whitespace/text helpers shared by the html and
 //! plain-text converters.
 
+pub mod asciidoc;
 pub mod csv;
 mod delimited;
 #[cfg(feature = "docx")]
@@ -13,6 +14,9 @@ pub mod docx;
 pub mod epub;
 #[cfg(feature = "html")]
 pub mod html;
+pub mod json;
+pub mod latex;
+pub mod man;
 #[cfg(feature = "markdown")]
 pub mod markdown;
 #[cfg(feature = "odt")]
@@ -21,12 +25,14 @@ pub mod odt;
 pub mod ods;
 #[cfg(feature = "odp")]
 pub mod odp;
+pub mod org;
 #[cfg(feature = "pptx")]
 pub mod pptx;
 #[cfg(feature = "xlsx")]
 pub mod xlsx;
 #[cfg(feature = "pdf")]
 pub mod pdf;
+pub mod rst;
 pub mod rtf;
 pub mod text;
 pub mod tsv;

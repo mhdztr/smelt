@@ -31,6 +31,10 @@ pub enum Format {
     Mobi,
     Azw,
     Man,
+    Org,
+    Rst,
+    AsciiDoc,
+    Json,
     Unknown,
 }
 
@@ -56,6 +60,10 @@ impl Format {
             Format::Mobi => "Mobi",
             Format::Azw => "Azw",
             Format::Man => "Man",
+            Format::Org => "Org",
+            Format::Rst => "Rst",
+            Format::AsciiDoc => "AsciiDoc",
+            Format::Json => "Json",
             Format::Unknown => "Unknown",
         }
     }
@@ -81,6 +89,10 @@ impl Format {
             Format::Mobi => "mobi",
             Format::Azw => "azw3",
             Format::Man => "man",
+            Format::Org => "org",
+            Format::Rst => "rst",
+            Format::AsciiDoc => "adoc",
+            Format::Json => "json",
             Format::Unknown => "txt",
         }
     }
@@ -111,6 +123,10 @@ impl Format {
             "mobi" => Format::Mobi,
             "azw" | "azw3" => Format::Azw,
             "man" | "troff" | "roff" | "1" | "2" | "3" | "5" | "7" | "8" => Format::Man,
+            "org" => Format::Org,
+            "rst" | "rest" | "restructuredtext" => Format::Rst,
+            "adoc" | "asciidoc" => Format::AsciiDoc,
+            "json" => Format::Json,
             _ => return None,
         })
     }
@@ -135,6 +151,12 @@ impl Format {
                 | Format::Epub
                 | Format::Pdf
                 | Format::Rtf
+                | Format::Latex
+                | Format::Man
+                | Format::Org
+                | Format::Rst
+                | Format::AsciiDoc
+                | Format::Json
         )
     }
 
@@ -158,6 +180,12 @@ impl Format {
                 | Format::Epub
                 | Format::Pdf
                 | Format::Rtf
+                | Format::Latex
+                | Format::Man
+                | Format::Org
+                | Format::Rst
+                | Format::AsciiDoc
+                | Format::Json
         )
     }
 }
@@ -345,6 +373,13 @@ fn detect_latex_or_man(bytes: &[u8], ext: Option<&str>) -> Option<Detection> {
         }
         let start = skip_bom_ws(head);
         let rest = &head[start..];
+        if rest.starts_with(b"#+TITLE:") || rest.starts_with(b"#+title:") {
+            return Some(Detection {
+                format: Format::Org,
+                confidence: Confidence::Certain,
+                evidence: "org header #+TITLE:",
+            });
+        }
         if rest.starts_with(b".TH ") || rest.starts_with(b".\\\"") {
             return Some(Detection {
                 format: Format::Man,
@@ -486,6 +521,10 @@ fn detect_text_family(ext: Option<&str>) -> Detection {
         "man" | "roff" | "troff" | "1" | "2" | "3" | "5" | "7" | "8" => {
             (Format::Man, Confidence::Guessed, "extension .man")
         }
+        "org" => (Format::Org, Confidence::Guessed, "extension .org"),
+        "rst" | "rest" => (Format::Rst, Confidence::Guessed, "extension .rst"),
+        "adoc" | "asciidoc" => (Format::AsciiDoc, Confidence::Guessed, "extension .adoc"),
+        "json" => (Format::Json, Confidence::Guessed, "extension .json"),
         // An `.html`/`.htm` file that reached the text fallback contains no
         // HTML tag in its first KiB (bare fragment text, or a file whose
         // markup starts later). The extension is authoritative here: without
@@ -871,10 +910,14 @@ mod tests {
         assert!(Format::Odt.has_native_writer());
         assert!(Format::Rtf.has_native_reader());
         assert!(Format::Rtf.has_native_writer());
-        assert!(!Format::Latex.has_native_reader());
+        assert!(Format::Latex.has_native_reader());
+        assert!(Format::Man.has_native_reader());
+        assert!(Format::Org.has_native_reader());
+        assert!(Format::Rst.has_native_reader());
+        assert!(Format::AsciiDoc.has_native_reader());
+        assert!(Format::Json.has_native_reader());
         assert!(!Format::Mobi.has_native_reader());
         assert!(!Format::Azw.has_native_reader());
-        assert!(!Format::Man.has_native_reader());
         assert!(!Format::Unknown.has_native_reader());
     }
 
