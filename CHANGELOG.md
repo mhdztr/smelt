@@ -1,0 +1,57 @@
+# Changelog
+
+All notable changes to `smelt` are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0] - 2027-01-01
+
+### Added
+
+- **20 native pure-Rust document converters** built around the normalized
+  Intermediate Document Model (IDM): Markdown (GFM/CommonMark), HTML, plain text,
+  CSV, TSV, JSON, DOCX, ODT, XLSX, ODS, PPTX, ODP, EPUB, PDF, RTF, LaTeX,
+  man (troff), Org-mode, reStructuredText, and AsciiDoc.
+- **Exhaustive 20 x 20 = 400 conversion matrix test suite** verifying strict
+  XML 1.0 well-formedness across every generated OOXML, ODF, and EPUB archive,
+  control-character stripping, and valid PDF generation.
+- **Minimalist Crucible TUI (`smelt`)**: borderless foundry interface with
+  complete 3-line copper-to-gold `SMELT` wordmark, animated Crucible mascot,
+  sliding 20-format target rail, inline preview/diff slice, mouse support, and
+  a live `web [w]` toggle to start or stop the local browser studio.
+- **Offline Browser Studio (`smelt ui`)**: calm Warm Studio Paper / Cast Iron
+  drag-and-drop web UI bound strictly to `127.0.0.1` with upload icon badge,
+  automatic format detection, all 20 native formats, and sandboxed live HTML
+  preview.
+- **Client-side WASM package (`smelt-wasm`) & static `demo/`**: runs 12
+  pure-Rust formats entirely in the browser with zero network exposure.
+- **Power CLI workflows**: roundtrip structural fidelity scoring (`--fidelity`),
+  semantic LCS AST diff (`smelt diff`), event-driven recursive watcher
+  (`smelt watch -r -o`), lazy embedded Lua 5.4 AST filters (`--filter`),
+  searchable PDF OCR layer injection (`smelt ocr -t pdf` via optional
+  `tesseract`), and bounded warm LibreOffice worker pool.
+- **PyPI binary distribution (`smelt-doc`)**: `maturin` (`bindings = "bin"`)
+  packaging for `pip`, `pipx`, `uv tool install`, and `uvx`.
+- **Accessibility & scripting**: `SMELT_ASCII=1`, `NO_COLOR` / `--color=never`,
+  `SMELT_REDUCE_MOTION=1`, `--json`, and documented exit codes (`0`-`4`).
+
+### Fixed
+
+- Resolved indirect `/Resources` and `/ToUnicode` CMap decoding (including
+  array-form `bfrange` and Form XObjects) and same-line `BT..ET` text tracking
+  in `PdfReader`, eliminating control-byte leaks in `pdf -> docx`.
+- Added `/Encoding /WinAnsiEncoding` with octal escaping in `PdfWriter` and
+  shared XML 1.0 control-char stripping across every XML writer.
+- Fixed malformed `</w:pBdr></w:pPr>` rule closing tag in `DocxWriter`, added
+  `word/styles.xml`, `word/_rels/document.xml.rels`, and `<w:tblGrid>`, and
+  hardened `DocxReader` for attributed tags (`w:rsidR`, `<w:br/>`, `<w:tab/>`).
+- Fixed stray duplicate `</table:table-row>` in `OdtWriter` and self-closing
+  `<text:p .../>` handling in `OdtReader`.
+- Switched `EpubWriter` to strict XHTML 1.1 serialization with
+  `<dc:identifier id="BookId">`.
+- Added PresentationML theme/master/layout parts and ODP `styles.xml` + frame
+  geometry so generated `.pptx` and `.odp` decks render visibly in LibreOffice
+  Impress.
+- Deduplicated sheet names in `XlsxWriter` and `OdsWriter` and added column
+  definitions in `OdsWriter`.
