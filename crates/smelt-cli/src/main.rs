@@ -9,6 +9,8 @@ mod config;
 mod engine;
 #[cfg(feature = "lua")]
 mod lua_filter;
+#[allow(dead_code)] // Full TUI app wired in next commit.
+mod tui;
 mod ui;
 
 use std::process::ExitCode;
