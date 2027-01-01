@@ -7,96 +7,129 @@
 
 **Melt any document into any other.**
 
+`smelt` is a fast, local-first document converter built in Rust. Every input is
+parsed into a normalized Intermediate Document Model (IDM) and written out to
+any supported target format, turning N x M format pairs into N + M native
+converters with no required Python, Node, or external office suite runtime.
+
 ## Contents
 
-- [Highlights](#highlights)
+- [Interfaces](#interfaces)
+- [Supported Formats](#supported-formats)
+- [Key Capabilities](#key-capabilities)
 - [Install](#install)
-- [Release artifacts](#release-artifacts)
-- [Browser demo (static, client-side)](#browser-demo-static-client-side)
 - [Quickstart](#quickstart)
+- [Local Browser Studio & WASM Demo](#local-browser-studio--wasm-demo)
 - [Documentation](#documentation)
 - [Contributing](#contributing)
 - [License](#license)
 
-## Highlights
+## Interfaces
 
-`smelt` is an advanced document converter CLI: a fast, single-binary
-alternative to pandoc invocations and LibreOffice-per-file wrappers. It reads
-documents into a normalized intermediate model (the IDM), then writes that
-model out to any supported target format -- so adding a format costs one
-reader or one writer, not N x M converters.
+Use the interface that fits your task. All three run completely offline on your
+machine with zero telemetry and zero remote servers.
 
-- **Fast**: ~5 ms startup, persistent warm engine pools (never one subprocess
-  per file), page-parallel PDF work, content-hash caching, parallel batches.
-- **Single self-contained binary**: external tools (LibreOffice, pandoc,
-  calibre, tesseract, groff) are optional accelerators detected at runtime,
-  never requirements. No Python, no Node. Static `musl` release targets are
-  configured alongside glibc targets in `.github/workflows/release.yml`.
-- **CLI, minimalist TUI, and local browser studio**: zero remote servers and
-  zero domain names. Run bare `smelt` on a TTY (or `smelt tui`) for the
-  minimalist Crucible TUI with a live `web [w]` toggle, or run `smelt ui`
-  for the offline Warm Studio Paper / Cast Iron browser client on
-  `127.0.0.1`.
-- **Browser bindings**: `smelt-wasm` exposes core conversion in the browser
-  for the pure-Rust subset (md/html/txt/csv/tsv/rtf). The included `demo/`
-  page shares the exact same Crucible studio UI with `smelt ui`.
-- **Ponytail engineering philosophy**: All contributions and AI sessions follow
-  the Ponytail methodology (`.agent/skills/cleancode-ponytail/ponytail`):
-  the smallest working change, strict YAGNI, standard library first, no code bloat,
-  and explicit debt tracking.
-- **Anti-slop frontend & interaction design**: Any UI work (localhost GUI / WASM demo)
-  strictly follows the design skills in `.agent/skills/` (`frontend-design.md`,
-  `design-taste-frontend`, and `design-kowalski`): distinctive typography, OKLCH
-  palettes, Apple-grade fluid physical motion, and zero AI template tropes.
-- **Honest output**: actionable errors, documented exit codes, clean Unicode
-  UI with automatic ASCII fallback.
+| Interface | Command | Best for |
+| --- | --- | --- |
+| **CLI** | `smelt convert`, `info`, `diff`, `watch`, `ocr` | Scripting, pipelines, stdin/stdout, CI, parallel batches |
+| **TUI** | `smelt` (on a TTY) or `smelt tui [DIR]` | Interactive browsing, multi-select batching, preview, live `web [w]` toggle |
+| **Local Browser Studio** | `smelt ui` | Drag-and-drop conversion on `127.0.0.1` with live HTML preview and copy/download |
 
-Status: **2.0.0 / M5 ship** -- native Markdown/HTML/plain-text and CSV/TSV
-conversion in core/CLI, basic `watch`/`diff`/`ocr`/`man` commands, usable
-`smelt-wasm` browser bindings, a static demo, and CI/release artifacts.
-The full roadmap and historical milestones live in [PLAN.md](PLAN.md); the
-full format matrix in [FORMATS.md](FORMATS.md).
+## Supported Formats
+
+Ten native converters ship directly inside the compiled binary. Optional
+external tools are detected on `PATH` by `smelt doctor` to accelerate legacy
+edge cases, never required.
+
+| Format | Read | Write | Engine |
+| --- | --- | --- | --- |
+| Markdown (GFM / CommonMark) | yes | yes | native (`comrak`) |
+| HTML | yes | yes | native (`scraper` / `html5ever`) |
+| Plain text | yes | yes | native |
+| CSV / TSV | yes | yes | native |
+| DOCX | yes | yes | native (`zip` + XML) |
+| ODT | yes | yes | native (`zip` + XML) |
+| EPUB | yes | yes | native (`zip` + XHTML) |
+| PDF | yes | yes | native (`lopdf`, stream/CMap decode, page-parallel rayon) |
+| RTF | yes | yes | native |
+| Searchable PDF | yes | yes | `lopdf` + `tesseract` CLI (optional) |
+| ODS / ODP / XLSX / PPTX | yes | yes | LibreOffice worker pool (optional) |
+| LaTeX | yes | yes | pandoc (optional) |
+| MOBI / AZW | yes | yes | calibre `ebook-convert` (optional) |
+| man / troff | yes | no | groff (optional) |
+
+See [FORMATS.md](FORMATS.md) for magic-byte detection rules and documented
+lossy cases.
+
+## Key Capabilities
+
+- **N + M IDM pipeline**: roundtrip-tested on `Document` AST values instead of
+  raw text snapshots.
+- **Structural fidelity scoring (`--fidelity`)**: re-parses the written target
+  and reports preservation percentage plus any lost constructs.
+- **Semantic LCS diff (`smelt diff`)**: compares normalized document ASTs using
+  Longest Common Subsequence matching across blocks and metadata.
+- **Event-driven watching (`smelt watch -r -o`)**: OS notifications via `notify`
+  with 150 ms debouncing and infinite-loop protection.
+- **Lazy Lua IDM filters (`--filter`)**: embedded Lua 5.4 (`mlua`, vendored)
+  initialized only when `--filter` is passed so normal CLI startup stays fast.
+  See [examples/uppercase-headings.lua](examples/uppercase-headings.lua).
+- **Searchable PDF OCR (`smelt ocr -t pdf`)**: injects an invisible `3 Tr`
+  text layer onto scanned PDFs via `lopdf` when `tesseract` is installed.
+- **Warm LibreOffice worker pool**: bounded queue with isolated per-worker
+  `UserInstallation` profiles shared across parallel batch conversions.
+- **Content-hash caching & predictable exit codes**: SHA-256 keyed cache,
+  documented exit codes (`0`/`1`/`2`/`3`/`4`), `NO_COLOR`, `SMELT_ASCII=1`,
+  and `SMELT_REDUCE_MOTION=1` support.
 
 ## Install
 
-From source (requires a stable Rust toolchain):
+### PyPI (`smelt-doc`)
+
+Prebuilt binary wheels are packaged via `maturin` (`bindings = "bin"`) under
+the PyPI package name **`smelt-doc`**, which installs the `smelt` executable
+directly onto your `PATH`:
+
+```sh
+uv tool install smelt-doc
+# or
+pipx install smelt-doc
+# or
+pip install smelt-doc
+```
+
+See [docs/PYPI.md](docs/PYPI.md) for the Trusted Publishing and local wheel
+build runbook.
+
+### From source (Rust)
+
+Requires a stable Rust toolchain (2024 edition) and a C compiler for the
+default vendored Lua filter feature:
 
 ```sh
 git clone https://github.com/mhdztr/smelt
 cd smelt
 cargo build --release
-cargo install --path crates/smelt-cli   # installs the `smelt` binary
+cargo install --path crates/smelt-cli
 ```
 
-Python packaging (`smelt-doc` via PyPI) is prepared; see `docs/PYPI.md` for
-the publish runbook.
-
-## Release artifacts
-
-Tagged `v*` releases publish GitHub release assets:
-- `smelt-x86_64-unknown-linux-gnu.tar.gz`
-- `smelt-aarch64-unknown-linux-gnu.tar.gz` (built via `cross`)
-- `smelt-wasm-web-pkg.tar.gz` (wasm-pack web package)
-
-Download, extract, and place the `smelt` binary on your `PATH` (Linux release
-binaries depend on glibc/gcc-libs at runtime).
-
-## Browser demo (static, client-side)
-
-The demo in `demo/` uses `smelt-wasm` in the browser. It performs conversion
-client-side only -- there is **no backend conversion server**.
+To build without Lua filter support:
 
 ```sh
-# Build the wasm package (requires wasm-pack)
-wasm-pack build crates/smelt-wasm --target web --out-dir ../../demo/pkg --release
-
-# Serve the static demo (ES modules require HTTP)
-python3 -m http.server --directory demo 8000
-# Open http://localhost:8000
+cargo install --path crates/smelt-cli --no-default-features
 ```
 
-v1 wasm formats: Markdown, HTML, plain text, CSV, TSV, RTF. Unsupported formats
-return actionable errors.
+### GitHub Release artifacts
+
+Tagged `v*` releases publish:
+
+- `smelt-x86_64-unknown-linux-gnu.tar.gz`
+- `smelt-aarch64-unknown-linux-gnu.tar.gz`
+- `smelt-x86_64-unknown-linux-musl.tar.gz`
+- `smelt-aarch64-unknown-linux-musl.tar.gz`
+- `smelt-wasm-web-pkg.tar.gz`
+
+Extract the archive and place the `smelt` binary on your `PATH`.
 
 ## Quickstart
 
@@ -127,25 +160,66 @@ printf 'Two\n\nsome text\n' > docs-in/two.md
 ./target/release/smelt convert docs-in -t html -o docs-out
 ```
 
+Common extras after installation:
+
+```sh
+# Open the interactive TUI in the current folder
+smelt
+
+# Launch the offline browser studio on http://127.0.0.1:8000
+smelt ui
+
+# Report roundtrip structural fidelity
+smelt convert README.md -t html -o README.html --fidelity
+
+# Transform the document AST with a Lua filter
+smelt convert README.md -t html -o - --filter examples/uppercase-headings.lua
+
+# Watch a directory recursively and mirror outputs
+smelt watch -r -o out/ -t html docs/
+```
+
+## Local Browser Studio & WASM Demo
+
+`smelt ui` serves the offline Warm Studio Paper / Cast Iron studio strictly on
+`127.0.0.1` with drag-and-drop multi-file upload, automatic format detection,
+all 10 native formats, live sandboxed HTML preview, and copy/download actions.
+
+The static `demo/` directory ships the exact same studio UI powered purely
+client-side by `smelt-wasm` (`md`, `html`, `txt`, `csv`, `tsv`, `rtf`):
+
+```sh
+# Build the wasm package (requires wasm-pack)
+wasm-pack build crates/smelt-wasm --target web --out-dir ../../demo/pkg --release
+
+# Serve locally (ES modules require HTTP)
+python3 -m http.server --directory demo 8000
+```
+
 ## Documentation
 
 | Document | Contents |
 | --- | --- |
-| [PLAN.md](PLAN.md) | Master plan, milestones M0-M4, risks |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Crate graph, IDM pipeline, pools, FFI |
-| [DESIGN.md](DESIGN.md) | CLI UX spec: glyphs, colors, output samples |
-| [FORMATS.md](FORMATS.md) | Full format matrix and lossy-case list |
-| [PERFORMANCE.md](PERFORMANCE.md) | Speed targets and perf guardrails |
-| [AGENTS.md](AGENTS.md) | Conventions and rules for AI builders (Mandatory Skills Hierarchy) |
-| [.agent/skills/](.agent/skills/) | Agent skills: Clean code Ponytail, frontend design, animation |
-| [.agent/workflows/](.agent/workflows/) | Design and audit workflows: audit, polish, simplify, harden |
+| [PLAN.md](PLAN.md) | Master roadmap, milestones M0-M5, risks |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Crate graph, IDM pipeline, worker pools, local UI |
+| [DESIGN.md](DESIGN.md) | CLI and TUI UX spec: glyphs, colors, accessibility |
+| [FORMATS.md](FORMATS.md) | Full format matrix, detection rules, lossy cases |
+| [PERFORMANCE.md](PERFORMANCE.md) | Speed targets and performance guardrails |
 | [docs/cli.md](docs/cli.md) | Full command reference and exit codes |
-| [docs/idm-spec.md](docs/idm-spec.md) | Intermediate Document Model spec |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Development workflow, verification commands, commit style |
+| [docs/idm-spec.md](docs/idm-spec.md) | Intermediate Document Model specification |
+| [docs/PYPI.md](docs/PYPI.md) | PyPI (`smelt-doc`) publish and wheel build runbook |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Development workflow, checks, commit style |
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). In short: read `AGENTS.md` and the relevant skills in `.agent/skills/` first, keep changes minimal per the Ponytail methodology, sync `FORMATS.md` / `docs/cli.md` / `DESIGN.md` when behavior changes, and run `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `cargo test --workspace` before proposing a change.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Keep changes minimal and strictly
+scoped, sync docs alongside behavior changes, and verify with:
+
+```sh
+cargo fmt --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+```
 
 ## License
 
