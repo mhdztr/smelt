@@ -41,7 +41,7 @@ pub struct Cli {
     pub color: ColorChoice,
 
     #[command(subcommand)]
-    pub command: Command,
+    pub command: Option<Command>,
 }
 
 /// Commands (M3 adds watch, diff, ocr).
@@ -80,6 +80,9 @@ pub enum Command {
 
     /// Launch local graphical interface on localhost in the browser
     Ui(UiArgs),
+
+    /// Launch the minimalist interactive Crucible TUI
+    Tui(TuiArgs),
 }
 
 #[derive(Debug, Args)]
@@ -176,4 +179,11 @@ pub struct UiArgs {
     /// Do not automatically open the browser
     #[arg(long)]
     pub no_open: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct TuiArgs {
+    /// Starting directory (defaults to current working directory)
+    #[arg(value_name = "DIR")]
+    pub dir: Option<PathBuf>,
 }

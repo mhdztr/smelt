@@ -37,7 +37,6 @@ const ALL_FORMATS: [Format; 14] = [
 
 /// Background handle used by the TUI `web [w]` toggle to start/stop the
 /// localhost web client cleanly without blocking the terminal loop.
-#[allow(dead_code)] // Wired by TUI web toggle in next commit.
 pub struct BackgroundServer {
     port: u16,
     url: String,
@@ -45,7 +44,6 @@ pub struct BackgroundServer {
     handle: Option<JoinHandle<()>>,
 }
 
-#[allow(dead_code)] // Wired by TUI web toggle in next commit.
 impl BackgroundServer {
     pub fn port(&self) -> u16 {
         self.port
@@ -74,7 +72,6 @@ impl Drop for BackgroundServer {
 
 /// Bind on `127.0.0.1:preferred_port` (falling back to an ephemeral port if busy)
 /// and serve requests concurrently on a background thread.
-#[allow(dead_code)] // Wired by TUI web toggle in next commit.
 pub fn spawn_background(preferred_port: u16) -> Result<BackgroundServer, SmeltError> {
     let listener = TcpListener::bind(("127.0.0.1", preferred_port))
         .or_else(|_| TcpListener::bind(("127.0.0.1", 0)))

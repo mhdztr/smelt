@@ -9,7 +9,6 @@ mod config;
 mod engine;
 #[cfg(feature = "lua")]
 mod lua_filter;
-#[allow(dead_code)] // Full TUI app wired in next commit.
 mod tui;
 mod ui;
 
@@ -113,7 +112,8 @@ fn main() -> ExitCode {
         explicit => explicit,
     };
     let theme = Theme::new(color);
-    match run(&cli, &theme, color) {
+    let preferred_port = config.ui.port.unwrap_or(8000);
+    match run(&cli, &theme, color, preferred_port) {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
             eprintln!("{}", theme.fail(&err.message));
@@ -124,8 +124,23 @@ fn main() -> ExitCode {
 
 /// Dispatch one parsed command. Owned here (not in `main`) so exit-code
 /// handling stays in one place and tests can reason about it.
-fn run(cli: &Cli, theme: &Theme, color: crate::ui::ColorChoice) -> Result<(), SmeltError> {
-    match &cli.command {
+fn run(
+    cli: &Cli,
+    theme: &Theme,
+    color: crate::ui::ColorChoice,
+    preferred_port: u16,
+) -> Result<(), SmeltError> {
+    use std::io::IsTerminal;
+    let Some(ref cmd) = cli.command else {
+        if std::io::stdin().is_terminal() && std::io::stdout().is_terminal() {
+            return tui::run(&crate::cli::TuiArgs { dir: None }, color, preferred_port);
+        }
+        use clap::CommandFactory;
+        let _ = Cli::command().print_help();
+        eprintln!();
+        return Err(SmeltError::usage("pass a subcommand (or run in a TTY for the TUI)"));
+    };
+    match cmd {
         Command::Convert(args) => commands::convert::run(args, theme, color),
         Command::Info(args) => commands::info::run(args, theme),
         Command::Doctor => commands::doctor::run(theme),
@@ -135,5 +150,6 @@ fn run(cli: &Cli, theme: &Theme, color: crate::ui::ColorChoice) -> Result<(), Sm
         Command::Ocr(args) => commands::ocr::run(args),
         Command::Man => commands::man::run(),
         Command::Ui(args) => commands::ui_server::run(args),
+        Command::Tui(args) => tui::run(args, color, preferred_port),
     }
 }
