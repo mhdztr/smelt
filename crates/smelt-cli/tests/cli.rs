@@ -982,7 +982,11 @@ fn opendocument_spreadsheet_reports_its_own_format() {
     fs::write(&path, minimal_ods_zip()).expect("fixture written");
     let info = run(["info", path.to_str().unwrap()]);
     assert_eq!(code(&info), 0, "stderr: {}", stderr_of(&info));
-    assert!(stdout_of(&info).contains("Ods"), "stdout: {}", stdout_of(&info));
+    assert!(
+        stdout_of(&info).contains("Ods"),
+        "stdout: {}",
+        stdout_of(&info)
+    );
 
     let out = run(["convert", path.to_str().unwrap(), "-t", "md"]);
     assert_eq!(code(&out), 1, "stderr: {}", stderr_of(&out));
@@ -1445,17 +1449,35 @@ fn ocr_reports_actionable_error_on_missing_input() {
 #[test]
 fn pptx_to_pdf_via_cli() {
     let dir = TempDir::new("pptx-cli");
-    let md = dir.file("deck.md", "## Slide One\n\nHello slides\n\n---\n\n## Slide Two\n\nMore info\n");
+    let md = dir.file(
+        "deck.md",
+        "## Slide One\n\nHello slides\n\n---\n\n## Slide Two\n\nMore info\n",
+    );
     let pptx = dir.path().join("deck.pptx");
     let pdf = dir.path().join("deck.pdf");
     let odp = dir.path().join("deck.odp");
 
-    let o1 = run(["convert", md.to_str().unwrap(), "-o", pptx.to_str().unwrap()]);
+    let o1 = run([
+        "convert",
+        md.to_str().unwrap(),
+        "-o",
+        pptx.to_str().unwrap(),
+    ]);
     assert_eq!(code(&o1), 0, "md->pptx stderr: {}", stderr_of(&o1));
-    let o2 = run(["convert", pptx.to_str().unwrap(), "-o", pdf.to_str().unwrap()]);
+    let o2 = run([
+        "convert",
+        pptx.to_str().unwrap(),
+        "-o",
+        pdf.to_str().unwrap(),
+    ]);
     assert_eq!(code(&o2), 0, "pptx->pdf stderr: {}", stderr_of(&o2));
     assert!(fs::read(&pdf).expect("pdf readable").starts_with(b"%PDF-"));
-    let o3 = run(["convert", pptx.to_str().unwrap(), "-o", odp.to_str().unwrap()]);
+    let o3 = run([
+        "convert",
+        pptx.to_str().unwrap(),
+        "-o",
+        odp.to_str().unwrap(),
+    ]);
     assert_eq!(code(&o3), 0, "pptx->odp stderr: {}", stderr_of(&o3));
 }
 
@@ -1467,14 +1489,29 @@ fn xlsx_to_pdf_and_ods_roundtrip_via_cli() {
     let pdf = dir.path().join("sales.pdf");
     let ods = dir.path().join("sales.ods");
 
-    let out1 = run(["convert", csv.to_str().unwrap(), "-o", xlsx.to_str().unwrap()]);
+    let out1 = run([
+        "convert",
+        csv.to_str().unwrap(),
+        "-o",
+        xlsx.to_str().unwrap(),
+    ]);
     assert_eq!(code(&out1), 0, "csv->xlsx stderr: {}", stderr_of(&out1));
 
-    let out2 = run(["convert", xlsx.to_str().unwrap(), "-o", pdf.to_str().unwrap()]);
+    let out2 = run([
+        "convert",
+        xlsx.to_str().unwrap(),
+        "-o",
+        pdf.to_str().unwrap(),
+    ]);
     assert_eq!(code(&out2), 0, "xlsx->pdf stderr: {}", stderr_of(&out2));
     assert!(fs::read(&pdf).expect("pdf readable").starts_with(b"%PDF-"));
 
-    let out3 = run(["convert", xlsx.to_str().unwrap(), "-o", ods.to_str().unwrap()]);
+    let out3 = run([
+        "convert",
+        xlsx.to_str().unwrap(),
+        "-o",
+        ods.to_str().unwrap(),
+    ]);
     assert_eq!(code(&out3), 0, "xlsx->ods stderr: {}", stderr_of(&out3));
 
     let out4 = run(["convert", ods.to_str().unwrap(), "-t", "csv", "-o", "-"]);

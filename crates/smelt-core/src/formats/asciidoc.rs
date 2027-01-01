@@ -82,10 +82,8 @@ impl Reader for AsciiDocReader {
                         break;
                     }
                     if let Some(rest) = nt.strip_prefix('|') {
-                        let cells: Vec<Vec<Inline>> = rest
-                            .split('|')
-                            .map(|c| parse_inlines(c.trim()))
-                            .collect();
+                        let cells: Vec<Vec<Inline>> =
+                            rest.split('|').map(|c| parse_inlines(c.trim())).collect();
                         if !cells.is_empty() {
                             rows.push(cells);
                         }

@@ -15,14 +15,18 @@ tool invocation).
 | EPUB | yes | yes | native (core, `zip`) | M1 | zip + XHTML spine; reuses the HTML converter. Not in wasm subset |
 | DOCX | yes | yes | native (core, `zip`) / LibreOffice | M1 | native pure-Rust reader and writer; LibreOffice pool fallback |
 | ODT | yes | yes | native (core, `zip`) / LibreOffice | M1 | native pure-Rust reader and writer; LibreOffice pool fallback |
-| ODS | yes | yes | LibreOffice (optional) | M1 | OpenDocument spreadsheet; detected in M0, converted via soffice |
-| ODP | yes | yes | LibreOffice (optional) | M1 | OpenDocument presentation; detected in M0, converted via soffice |
-| PPTX | yes | yes | LibreOffice (optional) | M1 | slide-per-block; layout is lossy |
-| XLSX | yes | yes | LibreOffice (optional) | M1 | sheets become tables; multi-sheet is lossy |
-| PDF | yes | yes | native (core, `lopdf`) | M2 | `lopdf` stream decompression, `BT`/`ET` + `Tj`/`TJ` + `ToUnicode` CMap decoding, page-parallel rayon extraction, metadata (`Title`/`Author`). Not in wasm subset |
+| ODS | yes | yes | native (core, `zip`) / LibreOffice | M1 | OpenDocument spreadsheet; pure-Rust reader/writer (honors repeated columns); LibreOffice fallback |
+| ODP | yes | yes | native (core, `zip`) / LibreOffice | M1 | OpenDocument presentation; pure-Rust multi-slide reader/writer |
+| PPTX | yes | yes | native (core, `zip`) / LibreOffice | M1 | OpenXML presentation; pure-Rust multi-slide reader/writer |
+| XLSX | yes | yes | native (core, `zip`) / LibreOffice | M1 | OpenXML spreadsheet; pure-Rust reader/writer (`sharedStrings`, `inlineStr`, sparse cells, multi-sheet) |
+| PDF | yes | yes | native (core, `lopdf`) | M2 | `lopdf` stream decompression, `BT`/`ET` + `Tj`/`TJ` + `ToUnicode` CMap decoding, page-parallel rayon extraction, multi-page A4 pagination, word wrapping, bold table headers |
 | Searchable PDF | yes | yes | `lopdf` + `tesseract` CLI (optional) | M2/M3 | invisible `3 Tr` text-layer injection via `smelt ocr <scan.pdf> -t pdf -o out.pdf` |
-| LaTeX | yes | yes | pandoc (optional) | M3 | detected via `\documentclass`/`\begin{document}` or `.tex`/`.latex`; routed to `PandocPool` |
-| man / troff | yes | no | groff (optional) | M3 | detected via `.TH `/`.`\"` or `.man`/`.roff`/`.1`-`.8`; routed to `GroffPool` |
+| LaTeX | yes | yes | native (core) / pandoc (optional) | M3 | pure-Rust reader/writer (`\section`, lists, tables, verbatim, quotes, `\href`, `\textbf`, `\emph`, `\texttt`) |
+| man / troff | yes | yes | native (core) / groff (optional) | M3 | pure-Rust reader/writer (`.TH`, `.SH`, `.SS`, `.PP`, `.nf`/`.fi`, `\fB`/`\fI`/`\fR`) |
+| Org-mode | yes | yes | native (core) | M3 | pure-Rust reader/writer (`#+TITLE`, `*` headings, `#+BEGIN_SRC`, quotes, tables, lists, links) |
+| reStructuredText | yes | yes | native (core) | M3 | pure-Rust reader/writer (underlined headings, `.. code-block::`, lists, rules, links) |
+| AsciiDoc | yes | yes | native (core) | M3 | pure-Rust reader/writer (`=` headings, `[source,lang]`, `|===` tables, lists, rules) |
+| JSON (IDM / data) | yes | yes | native (core, `serde_json`) | M3 | reads full IDM JSON, array-of-objects as a table (`json -> xlsx/csv/pdf`), or single object as key-value table |
 | MOBI / AZW | yes | yes | calibre (optional) | M3 | detected via `BOOKMOBI` magic at offset 60; routed to `CalibrePool` |
 | Images / scanned PDF (OCR) | basic | no | `tesseract` CLI (optional) | M3 (basic) | `smelt ocr` shells out to `tesseract <file> stdout`; not Tesseract/Leptonica static FFI |
 | RTF | yes | yes | native | M1 | native pure-Rust reader and writer |
@@ -33,12 +37,11 @@ Detection for listed formats ships via `smelt-detect` even before converters
 exist (so `smelt info` can identify them and conversion can fail with an
 actionable exit-3/unsupported message).
 
-**WASM subset (M5 / 2.0.0+):** `smelt-wasm` supports Markdown, HTML, plain
-text, CSV, TSV, and RTF via `smelt-core`'s `wasm` feature set (pure Rust). EPUB,
-PDF, DOCX, ODT, external engines, CLI command behavior, and pool orchestration
-are not available in the browser build. This subset runs strictly client-side
-and offline in the unified Crucible studio (`demo/`), with zero external server
-or remote domain dependency.
+**WASM subset (M5 / 2.0.0+):** `smelt-wasm` supports 12 pure-Rust formats:
+Markdown, HTML, plain text, CSV, TSV, JSON, RTF, LaTeX, man/troff, Org-mode,
+reStructuredText, and AsciiDoc. Binary ZIP/PDF formats (DOCX, ODT, XLSX, ODS,
+PPTX, ODP, EPUB, PDF) and optional external engines are available in the CLI,
+TUI, and `smelt ui`.
 
 ## Detection rules (M0, implemented)
 

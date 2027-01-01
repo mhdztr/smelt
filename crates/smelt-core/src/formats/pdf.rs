@@ -639,8 +639,11 @@ impl PdfPageBuilder {
             self.current_font = font;
             self.current_size = size;
         }
-        self.current
-            .push_str(&format!("({}) Tj 0 -{} Td\n", escape_pdf_str(text), leading));
+        self.current.push_str(&format!(
+            "({}) Tj 0 -{} Td\n",
+            escape_pdf_str(text),
+            leading
+        ));
         self.y -= leading;
     }
 

@@ -198,7 +198,10 @@ impl Writer for ManWriter {
                 Block::Blockquote { blocks } => {
                     for inner in blocks {
                         if let Block::Paragraph { inlines } = inner {
-                            out.push_str(&format!(".IP \"\" 4\n{}\n", render_roff_inlines(inlines)));
+                            out.push_str(&format!(
+                                ".IP \"\" 4\n{}\n",
+                                render_roff_inlines(inlines)
+                            ));
                         }
                     }
                 }
@@ -240,9 +243,7 @@ fn parse_roff_inlines(s: &str) -> Vec<Inline> {
             if !buf.is_empty() {
                 out.push(Inline::Text(std::mem::take(&mut buf)));
             }
-            out.push(Inline::Strong(vec![Inline::Text(
-                after[..end].to_string(),
-            )]));
+            out.push(Inline::Strong(vec![Inline::Text(after[..end].to_string())]));
             rest = &after[end + 3..];
             continue;
         }

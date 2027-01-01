@@ -19,23 +19,23 @@ pub mod latex;
 pub mod man;
 #[cfg(feature = "markdown")]
 pub mod markdown;
-#[cfg(feature = "odt")]
-pub mod odt;
-#[cfg(feature = "ods")]
-pub mod ods;
 #[cfg(feature = "odp")]
 pub mod odp;
+#[cfg(feature = "ods")]
+pub mod ods;
+#[cfg(feature = "odt")]
+pub mod odt;
 pub mod org;
-#[cfg(feature = "pptx")]
-pub mod pptx;
-#[cfg(feature = "xlsx")]
-pub mod xlsx;
 #[cfg(feature = "pdf")]
 pub mod pdf;
+#[cfg(feature = "pptx")]
+pub mod pptx;
 pub mod rst;
 pub mod rtf;
 pub mod text;
 pub mod tsv;
+#[cfg(feature = "xlsx")]
+pub mod xlsx;
 
 use crate::idm::Inline;
 

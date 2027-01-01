@@ -147,7 +147,8 @@ release artifacts -- no backend conversion server.
   `detect_format(...)`, `convert(...)`, and `convert_text(...)`. Applies CLI
   plain-text parity (detected Text read via Markdown reader). Unsupported
   formats and bad inputs return actionable JS errors; no panics on user input.
-  v1 wasm formats: md/html/txt/csv/tsv/rtf.
+  v1 wasm formats: md/html/txt/csv/tsv/json/rtf/tex/man/org/rst/adoc (12 pure-Rust formats).
+  Native full builds include 20 formats including XLSX, ODS, PPTX, ODP, DOCX, ODT, EPUB, and multi-page PDF.
 - **Static demo and local UI**: `demo/index.html` + `demo/main.js` + `demo/README.md`.
   Client-side only; no backend conversion server. ES modules require static
   HTTP serving locally:

@@ -27,10 +27,12 @@ impl Reader for OdsReader {
             message: format!("invalid ods archive: {e}"),
         })?;
 
-        let mut content_file = archive.by_name("content.xml").map_err(|e| ReadError::Parse {
-            format: "ods".to_string(),
-            message: format!("content.xml missing in ods: {e}"),
-        })?;
+        let mut content_file = archive
+            .by_name("content.xml")
+            .map_err(|e| ReadError::Parse {
+                format: "ods".to_string(),
+                message: format!("content.xml missing in ods: {e}"),
+            })?;
         let mut xml = String::new();
         content_file
             .read_to_string(&mut xml)
@@ -116,7 +118,12 @@ impl Writer for OdsWriter {
             write_entry(&mut zip, "mimetype", stored, ODS_MIMETYPE)?;
             write_entry(&mut zip, "META-INF/manifest.xml", deflated, MANIFEST_XML)?;
             write_entry(&mut zip, "meta.xml", deflated, META_XML)?;
-            write_entry(&mut zip, "content.xml", deflated, &build_content_xml(&sheets))?;
+            write_entry(
+                &mut zip,
+                "content.xml",
+                deflated,
+                &build_content_xml(&sheets),
+            )?;
 
             zip.finish().map_err(|e| WriteError::Serialize {
                 format: "ods".to_string(),
@@ -354,7 +361,10 @@ fn unescape_xml(s: &str) -> String {
 fn build_content_xml(sheets: &[(String, Vec<Vec<String>>)]) -> String {
     let mut body = String::new();
     for (name, grid) in sheets {
-        body.push_str(&format!("<table:table table:name=\"{}\">", escape_xml(name)));
+        body.push_str(&format!(
+            "<table:table table:name=\"{}\">",
+            escape_xml(name)
+        ));
         for row in grid {
             body.push_str("<table:table-row>");
             for cell in row {

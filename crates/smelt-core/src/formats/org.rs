@@ -231,11 +231,7 @@ impl Writer for OrgWriter {
                         ));
                         out.push_str(&format!(
                             "|{}|\n",
-                            header
-                                .iter()
-                                .map(|_| "---")
-                                .collect::<Vec<_>>()
-                                .join("+")
+                            header.iter().map(|_| "---").collect::<Vec<_>>().join("+")
                         ));
                     }
                     for r in rows {
@@ -314,14 +310,9 @@ fn parse_inlines(input: &str) -> Vec<Inline> {
             rest = &after[end + 2..];
             continue;
         }
-        if let Some((delim, maker)) = [
-            ('*', 0u8),
-            ('/', 1u8),
-            ('~', 2u8),
-            ('+', 3u8),
-        ]
-        .into_iter()
-        .find(|(d, _)| rest.starts_with(*d))
+        if let Some((delim, maker)) = [('*', 0u8), ('/', 1u8), ('~', 2u8), ('+', 3u8)]
+            .into_iter()
+            .find(|(d, _)| rest.starts_with(*d))
             && let Some(end) = rest[1..].find(delim)
             && end > 0
         {

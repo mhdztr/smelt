@@ -91,7 +91,10 @@ impl Reader for RstReader {
                 while i < raw_lines.len() {
                     let cl = raw_lines[i];
                     if cl.starts_with("   ") || cl.starts_with('\t') || cl.trim().is_empty() {
-                        code.push(cl.strip_prefix("   ").unwrap_or(cl.trim_start_matches('\t')));
+                        code.push(
+                            cl.strip_prefix("   ")
+                                .unwrap_or(cl.trim_start_matches('\t')),
+                        );
                         i += 1;
                     } else {
                         break;
@@ -106,7 +109,10 @@ impl Reader for RstReader {
                 });
                 continue;
             }
-            if let Some(item) = trimmed.strip_prefix("- ").or_else(|| trimmed.strip_prefix("* ")) {
+            if let Some(item) = trimmed
+                .strip_prefix("- ")
+                .or_else(|| trimmed.strip_prefix("* "))
+            {
                 flush(&mut para, &mut blocks);
                 let mut items = vec![vec![Block::Paragraph {
                     inlines: parse_inlines(item),
@@ -264,9 +270,7 @@ fn parse_inlines(input: &str) -> Vec<Inline> {
             if !buf.is_empty() {
                 out.push(Inline::Text(std::mem::take(&mut buf)));
             }
-            out.push(Inline::Strong(vec![Inline::Text(
-                after[..end].to_string(),
-            )]));
+            out.push(Inline::Strong(vec![Inline::Text(after[..end].to_string())]));
             rest = &after[end + 2..];
             continue;
         }

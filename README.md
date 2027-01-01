@@ -37,7 +37,7 @@ machine with zero telemetry and zero remote servers.
 
 ## Supported Formats
 
-Ten native converters ship directly inside the compiled binary. Optional
+Twenty native converters ship directly inside the compiled binary. Optional
 external tools are detected on `PATH` by `smelt doctor` to accelerate legacy
 edge cases, never required.
 
@@ -47,16 +47,17 @@ edge cases, never required.
 | HTML | yes | yes | native (`scraper` / `html5ever`) |
 | Plain text | yes | yes | native |
 | CSV / TSV | yes | yes | native |
-| DOCX | yes | yes | native (`zip` + XML) |
-| ODT | yes | yes | native (`zip` + XML) |
+| JSON (IDM / table arrays) | yes | yes | native (`serde_json`) |
+| DOCX / ODT | yes | yes | native (`zip` + XML) |
+| XLSX / ODS | yes | yes | native (`zip` + XML, multi-sheet, `sharedStrings`) |
+| PPTX / ODP | yes | yes | native (`zip` + XML, multi-slide) |
 | EPUB | yes | yes | native (`zip` + XHTML) |
-| PDF | yes | yes | native (`lopdf`, stream/CMap decode, page-parallel rayon) |
+| PDF | yes | yes | native (`lopdf`, multi-page pagination, stream/CMap decode, rayon) |
 | RTF | yes | yes | native |
+| LaTeX / man (troff) | yes | yes | native (optional pandoc/groff fallback) |
+| Org-mode / reStructuredText / AsciiDoc | yes | yes | native |
 | Searchable PDF | yes | yes | `lopdf` + `tesseract` CLI (optional) |
-| ODS / ODP / XLSX / PPTX | yes | yes | LibreOffice worker pool (optional) |
-| LaTeX | yes | yes | pandoc (optional) |
 | MOBI / AZW | yes | yes | calibre `ebook-convert` (optional) |
-| man / troff | yes | no | groff (optional) |
 
 See [FORMATS.md](FORMATS.md) for magic-byte detection rules and documented
 lossy cases.
@@ -183,10 +184,11 @@ smelt watch -r -o out/ -t html docs/
 
 `smelt ui` serves the offline Warm Studio Paper / Cast Iron studio strictly on
 `127.0.0.1` with drag-and-drop multi-file upload, automatic format detection,
-all 10 native formats, live sandboxed HTML preview, and copy/download actions.
+all 20 native formats, live sandboxed HTML preview, and copy/download actions.
 
 The static `demo/` directory ships the exact same studio UI powered purely
-client-side by `smelt-wasm` (`md`, `html`, `txt`, `csv`, `tsv`, `rtf`):
+client-side by `smelt-wasm` (`md`, `html`, `txt`, `csv`, `tsv`, `json`, `rtf`,
+`tex`, `man`, `org`, `rst`, `adoc`):
 
 ```sh
 # Build the wasm package (requires wasm-pack)

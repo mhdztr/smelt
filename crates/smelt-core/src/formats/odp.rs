@@ -26,10 +26,12 @@ impl Reader for OdpReader {
             message: format!("invalid odp archive: {e}"),
         })?;
 
-        let mut content_file = archive.by_name("content.xml").map_err(|e| ReadError::Parse {
-            format: "odp".to_string(),
-            message: format!("content.xml missing in odp: {e}"),
-        })?;
+        let mut content_file = archive
+            .by_name("content.xml")
+            .map_err(|e| ReadError::Parse {
+                format: "odp".to_string(),
+                message: format!("content.xml missing in odp: {e}"),
+            })?;
         let mut xml = String::new();
         content_file
             .read_to_string(&mut xml)
@@ -69,7 +71,12 @@ impl Writer for OdpWriter {
             write_entry(&mut zip, "mimetype", stored, ODP_MIMETYPE)?;
             write_entry(&mut zip, "META-INF/manifest.xml", deflated, MANIFEST_XML)?;
             write_entry(&mut zip, "meta.xml", deflated, META_XML)?;
-            write_entry(&mut zip, "content.xml", deflated, &build_content_xml(&slides))?;
+            write_entry(
+                &mut zip,
+                "content.xml",
+                deflated,
+                &build_content_xml(&slides),
+            )?;
             zip.finish().map_err(|e| WriteError::Serialize {
                 format: "odp".to_string(),
                 message: format!("zip finish error: {e}"),
@@ -267,7 +274,10 @@ fn unescape_xml(s: &str) -> String {
 fn build_content_xml(slides: &[Vec<&Block>]) -> String {
     let mut body = String::new();
     for (idx, slide) in slides.iter().enumerate() {
-        body.push_str(&format!("<draw:page draw:name=\"page{}\"><draw:frame><draw:text-box>", idx + 1));
+        body.push_str(&format!(
+            "<draw:page draw:name=\"page{}\"><draw:frame><draw:text-box>",
+            idx + 1
+        ));
         for b in slide {
             for line in block_to_lines(b) {
                 body.push_str(&format!("<text:p>{}</text:p>", escape_xml(&line)));

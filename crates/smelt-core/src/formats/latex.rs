@@ -65,8 +65,8 @@ impl Reader for LatexReader {
                 blocks.push(Block::Rule);
                 continue;
             }
-            if let Some(h) = extract_cmd_arg(line, "\\section{")
-                .or_else(|| extract_cmd_arg(line, "\\section*{"))
+            if let Some(h) =
+                extract_cmd_arg(line, "\\section{").or_else(|| extract_cmd_arg(line, "\\section*{"))
             {
                 flush_para(&mut para, &mut blocks);
                 blocks.push(Block::Heading {
@@ -309,7 +309,11 @@ fn render_inlines(inlines: &[Inline]) -> String {
             Inline::Emph(c) => s.push_str(&format!("\\emph{{{}}}", render_inlines(c))),
             Inline::Strikethrough(c) => s.push_str(&format!("\\sout{{{}}}", render_inlines(c))),
             Inline::Link { dest, inlines, .. } => {
-                s.push_str(&format!("\\href{{{}}}{{{}}}", dest, render_inlines(inlines)));
+                s.push_str(&format!(
+                    "\\href{{{}}}{{{}}}",
+                    dest,
+                    render_inlines(inlines)
+                ));
             }
         }
     }

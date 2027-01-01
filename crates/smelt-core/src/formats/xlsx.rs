@@ -105,7 +105,12 @@ impl Writer for XlsxWriter {
                 .compression_method(zip::CompressionMethod::Deflated)
                 .unix_permissions(0o644);
 
-            write_entry(&mut zip, "[Content_Types].xml", opts, &content_types_xml(sheets.len()))?;
+            write_entry(
+                &mut zip,
+                "[Content_Types].xml",
+                opts,
+                &content_types_xml(sheets.len()),
+            )?;
             write_entry(&mut zip, "_rels/.rels", opts, ROOT_RELS_XML)?;
             write_entry(&mut zip, "xl/styles.xml", opts, STYLES_XML)?;
             write_entry(&mut zip, "xl/workbook.xml", opts, &workbook_xml(&sheets))?;
@@ -186,7 +191,8 @@ fn discover_sheets(archive: &mut ZipArchive<Cursor<&[u8]>>) -> Vec<(String, Stri
                     break;
                 };
                 let tag = &after[..end];
-                if let (Some(id), Some(target)) = (extract_attr(tag, "Id"), extract_attr(tag, "Target"))
+                if let (Some(id), Some(target)) =
+                    (extract_attr(tag, "Id"), extract_attr(tag, "Target"))
                 {
                     let norm = target.trim_start_matches('/').to_string();
                     let full = if norm.starts_with("xl/") {
@@ -475,14 +481,10 @@ fn collect_sheets_from_doc(doc: &Document) -> Vec<(String, Vec<Vec<String>>)> {
             }
             Block::Paragraph { inlines } => ("Paragraph".to_string(), inlines_to_text(inlines)),
             Block::CodeBlock { text, .. } => ("Code".to_string(), text.clone()),
-            Block::List { items, .. } => (
-                "List".to_string(),
-                format!("{} items", items.len()),
-            ),
-            Block::Blockquote { blocks } => (
-                "Quote".to_string(),
-                format!("{} blocks", blocks.len()),
-            ),
+            Block::List { items, .. } => ("List".to_string(), format!("{} items", items.len())),
+            Block::Blockquote { blocks } => {
+                ("Quote".to_string(), format!("{} blocks", blocks.len()))
+            }
             Block::Image { alt, src } => ("Image".to_string(), format!("{alt} ({src})")),
             Block::Rule => ("Rule".to_string(), "---".to_string()),
             Block::Table { .. } => continue,

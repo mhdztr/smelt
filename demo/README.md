@@ -26,5 +26,7 @@ Then open http://localhost:8000
 ## Notes
 
 - Supported formats come from `supported_formats()` in `smelt-wasm`.
-- The default pure-Rust wasm build supports: `md`, `html`, `txt`, `csv`, `tsv`, and `rtf`.
-- Native binary formats (DOCX, ODT, EPUB, PDF) and optional external engines are available in the CLI and `smelt ui`.
+- The default pure-Rust wasm build supports 12 formats: `md`, `html`, `txt`,
+  `csv`, `tsv`, `json`, `rtf`, `tex`, `man`, `org`, `rst`, and `adoc`.
+- Native binary formats (DOCX, ODT, XLSX, ODS, PPTX, ODP, EPUB, PDF) and
+  optional external engines are available in the CLI, TUI, and `smelt ui`.

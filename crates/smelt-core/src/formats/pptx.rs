@@ -163,9 +163,7 @@ fn parse_slide_blocks(xml: &str) -> Vec<Block> {
         let paras = extract_a_paragraphs(sp);
         if !paras.is_empty() {
             let mut iter = paras.into_iter();
-            if !saw_heading
-                && let Some(first) = iter.next()
-            {
+            if !saw_heading && let Some(first) = iter.next() {
                 blocks.push(Block::Heading {
                     level: 2,
                     inlines: vec![Inline::Text(first)],
