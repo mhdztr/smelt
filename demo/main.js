@@ -55,14 +55,15 @@ let lastResult = null;
 let previewMode = 'preview';
 let wasmReady = false;
 
-const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-const savedTheme = localStorage.getItem('smelt-theme');
 function applyTheme(theme) {
+  root.classList.add('theme-switching');
   root.setAttribute('data-theme', theme);
-  themeBtn.textContent = theme === 'dark' ? 'Paper' : 'Dark';
+  themeBtn.textContent = theme === 'dark' ? 'Light' : 'Dark';
   localStorage.setItem('smelt-theme', theme);
+  void root.offsetHeight;
+  requestAnimationFrame(() => root.classList.remove('theme-switching'));
 }
-applyTheme(savedTheme || (prefersDark ? 'dark' : 'light'));
+applyTheme(root.getAttribute('data-theme') || 'light');
 themeBtn.addEventListener('click', () => {
   applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
 });
@@ -73,16 +74,18 @@ if (!reduceMotion) {
     const rect = crucible.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
-    const dx = Math.max(-3.5, Math.min(3.5, (e.clientX - cx) / 90));
-    const dy = Math.max(-2.5, Math.min(2.5, (e.clientY - cy) / 90));
-    const t = `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px)`;
+    const rawX = Math.max(-1, Math.min(1, (e.clientX - cx) / 140));
+    const rawY = Math.max(-1, Math.min(1, (e.clientY - cy) / 140));
+    const dx = Math.round(rawX * 2) / 2;
+    const dy = Math.round(rawY * 2) / 2;
+    const t = `translate(${dx}px, ${dy}px)`;
     eyeLeft.style.transform = t;
     eyeRight.style.transform = t;
   }, { passive: true });
 }
 
 function setMood(kind, text) {
-  crucible.classList.remove('hopping', 'pouring', 'done');
+  crucible.classList.remove('hopping', 'pouring', 'done', 'err');
   eyesNormal.classList.add('hidden');
   eyesHappy.classList.add('hidden');
   eyesError.classList.add('hidden');
@@ -92,6 +95,7 @@ function setMood(kind, text) {
     eyesHappy.classList.remove('hidden');
     quipEl.classList.add('ok');
   } else if (kind === 'err') {
+    crucible.classList.add('err');
     eyesError.classList.remove('hidden');
     quipEl.classList.add('err');
   } else if (kind === 'pouring') {
