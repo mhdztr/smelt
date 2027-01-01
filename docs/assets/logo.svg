@@ -1,51 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="214" viewBox="0 0 840 214">
-  <defs>
-    <linearGradient id="molten" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#d96226"/>
-      <stop offset="50%" stop-color="#f09a36"/>
-      <stop offset="100%" stop-color="#ffd166"/>
-    </linearGradient>
-    <linearGradient id="molten-mid" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#cf5d24"/>
-      <stop offset="50%" stop-color="#e59133"/>
-      <stop offset="100%" stop-color="#ecc45e"/>
-    </linearGradient>
-    <linearGradient id="molten-low" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#b85322"/>
-      <stop offset="50%" stop-color="#c97f2e"/>
-      <stop offset="100%" stop-color="#d4b054"/>
-    </linearGradient>
-  </defs>
-  <rect x="1" y="1" width="838" height="212" rx="16" fill="#12100e" stroke="#2e2924" stroke-width="1.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="148" viewBox="0 0 640 148">
   <g font-family="DejaVu Sans Mono, monospace" xml:space="preserve">
-    <line x1="56" y1="154" x2="784" y2="154" stroke="#3d352e" stroke-width="1.5"/>
-
-    <!-- Living Crucible mascot (from crates/smelt-cli/src/tui/art.rs) -->
-    <text x="108" y="66"  fill="#ffd166" font-size="14">✦</text>
-    <text x="148" y="54"  fill="#f09a36" font-size="13">°</text>
-    <text x="178" y="68"  fill="#857a6f" font-size="14">·</text>
-
-    <text x="148" y="88"  fill="#f09a36" font-size="22" font-weight="700" text-anchor="middle">▗▟█▓█▙▖</text>
-    <text x="148" y="110" fill="#b8b0a8" font-size="22" font-weight="700" text-anchor="middle">▜█   █▛</text>
-    <text x="148" y="110" fill="#f4ece1" font-size="22" font-weight="700" text-anchor="middle">▀ ▀</text>
-    <text x="148" y="132" fill="#b8b0a8" font-size="22" font-weight="700" text-anchor="middle">▝▟▄▄▄▙▘</text>
-    <text x="148" y="149" fill="#857a6f" font-size="18" font-weight="700" text-anchor="middle">▘   ▝</text>
-
-    <!-- Complete uncut 3-line SMELT wordmark -->
-    <text x="272" y="78"  fill="url(#molten)"     font-size="34" font-weight="700">█▀▀ █▄ ▄█ █▀▀ █   ▀█▀</text>
-    <text x="272" y="110" fill="url(#molten-mid)" font-size="34" font-weight="700">▀▀█ █ ▀ █ █▀▀ █    █ </text>
-    <text x="272" y="142" fill="url(#molten-low)" font-size="34" font-weight="700">▀▀▀ ▀   ▀ ▀▀▀ ▀▀▀  ▀ </text>
-
-    <!-- Subtitle and surface pills -->
-    <text x="58" y="185" fill="#857a6f" font-size="13">melt any document into any other · 20 native Rust formats</text>
-
-    <rect x="526" y="168" width="56" height="24" rx="6" fill="#261b12" stroke="#f09a36" stroke-width="0.9"/>
-    <text x="554" y="184" fill="#f09a36" font-size="11.5" font-weight="700" text-anchor="middle">CLI</text>
-
-    <rect x="590" y="168" width="56" height="24" rx="6" fill="#262011" stroke="#ffd166" stroke-width="0.9"/>
-    <text x="618" y="184" fill="#ffd166" font-size="11.5" font-weight="700" text-anchor="middle">TUI</text>
-
-    <rect x="654" y="168" width="130" height="24" rx="6" fill="#13241c" stroke="#5cd69a" stroke-width="0.9"/>
-    <text x="719" y="184" fill="#5cd69a" font-size="11.5" font-weight="700" text-anchor="middle">127.0.0.1 studio</text>
+    <rect x="46.2" y="60" width="71.6" height="38" rx="4" fill="#1c1916"/><text x="68.75" y="34" fill="#7d736a" font-size="18" font-weight="700" text-anchor="middle">·</text><text x="95.25" y="34" fill="#7d736a" font-size="18" font-weight="700" text-anchor="middle">°</text><text x="121.75" y="34" fill="#7d736a" font-size="18" font-weight="700" text-anchor="middle">~</text><text x="42.25" y="58" fill="#eb8524" font-size="22" font-weight="700" text-anchor="middle">▗</text><text x="55.50" y="58" fill="#eb8524" font-size="22" font-weight="700" text-anchor="middle">▟</text><text x="68.75" y="58" fill="#eb8524" font-size="22" font-weight="700" text-anchor="middle">▓</text><text x="82.00" y="58" fill="#eb8524" font-size="22" font-weight="700" text-anchor="middle">█</text><text x="95.25" y="58" fill="#eb8524" font-size="22" font-weight="700" text-anchor="middle">▓</text><text x="108.50" y="58" fill="#eb8524" font-size="22" font-weight="700" text-anchor="middle">▙</text><text x="121.75" y="58" fill="#eb8524" font-size="22" font-weight="700" text-anchor="middle">▖</text><text x="29.00" y="80" fill="#6f6760" font-size="22" font-weight="700" text-anchor="middle">▜</text><text x="42.25" y="80" fill="#6f6760" font-size="22" font-weight="700" text-anchor="middle">█</text><text x="68.75" y="80" fill="#f7f1e8" font-size="22" font-weight="700" text-anchor="middle">▀</text><text x="95.25" y="80" fill="#f7f1e8" font-size="22" font-weight="700" text-anchor="middle">▀</text><text x="121.75" y="80" fill="#6f6760" font-size="22" font-weight="700" text-anchor="middle">█</text><text x="135.00" y="80" fill="#6f6760" font-size="22" font-weight="700" text-anchor="middle">▛</text><text x="42.25" y="102" fill="#6f6760" font-size="22" font-weight="700" text-anchor="middle">▝</text><text x="55.50" y="102" fill="#6f6760" font-size="22" font-weight="700" text-anchor="middle">▟</text><text x="68.75" y="102" fill="#6f6760" font-size="22" font-weight="700" text-anchor="middle">▄</text><text x="82.00" y="102" fill="#6f6760" font-size="22" font-weight="700" text-anchor="middle">▄</text><text x="95.25" y="102" fill="#6f6760" font-size="22" font-weight="700" text-anchor="middle">▄</text><text x="108.50" y="102" fill="#6f6760" font-size="22" font-weight="700" text-anchor="middle">▙</text><text x="121.75" y="102" fill="#6f6760" font-size="22" font-weight="700" text-anchor="middle">▘</text><text x="55.50" y="118" fill="#5a524c" font-size="18" font-weight="700" text-anchor="middle">▘</text><text x="108.50" y="118" fill="#5a524c" font-size="18" font-weight="700" text-anchor="middle">▝</text>
+    <text x="172.0" y="56" fill="#c94c18" font-size="34" font-weight="700">█</text><text x="192.5" y="56" fill="#cc5219" font-size="34" font-weight="700">▀</text><text x="213.0" y="56" fill="#cf571a" font-size="34" font-weight="700">▀</text><text x="254.0" y="56" fill="#d4621b" font-size="34" font-weight="700">█</text><text x="274.5" y="56" fill="#d7681c" font-size="34" font-weight="700">▄</text><text x="315.5" y="56" fill="#dd731e" font-size="34" font-weight="700">▄</text><text x="336.0" y="56" fill="#df791e" font-size="34" font-weight="700">█</text><text x="377.0" y="56" fill="#e58420" font-size="34" font-weight="700">█</text><text x="397.5" y="56" fill="#e58821" font-size="34" font-weight="700">▀</text><text x="418.0" y="56" fill="#e68b22" font-size="34" font-weight="700">▀</text><text x="459.0" y="56" fill="#e69223" font-size="34" font-weight="700">█</text><text x="541.0" y="56" fill="#e7a126" font-size="34" font-weight="700">▀</text><text x="561.5" y="56" fill="#e8a427" font-size="34" font-weight="700">█</text><text x="582.0" y="56" fill="#e8a828" font-size="34" font-weight="700">▀</text><text x="172.0" y="88" fill="#bd4717" font-size="34" font-weight="700">▀</text><text x="192.5" y="88" fill="#c04d18" font-size="34" font-weight="700">▀</text><text x="213.0" y="88" fill="#c35218" font-size="34" font-weight="700">█</text><text x="254.0" y="88" fill="#c75c19" font-size="34" font-weight="700">█</text><text x="295.0" y="88" fill="#cd671b" font-size="34" font-weight="700">▀</text><text x="336.0" y="88" fill="#d2721c" font-size="34" font-weight="700">█</text><text x="377.0" y="88" fill="#d77c1e" font-size="34" font-weight="700">█</text><text x="397.5" y="88" fill="#d7801f" font-size="34" font-weight="700">▀</text><text x="418.0" y="88" fill="#d88320" font-size="34" font-weight="700">▀</text><text x="459.0" y="88" fill="#d88921" font-size="34" font-weight="700">█</text><text x="561.5" y="88" fill="#da9a25" font-size="34" font-weight="700">█</text><text x="172.0" y="120" fill="#b14315" font-size="34" font-weight="700">▀</text><text x="192.5" y="120" fill="#b44816" font-size="34" font-weight="700">▀</text><text x="213.0" y="120" fill="#b64d17" font-size="34" font-weight="700">▀</text><text x="254.0" y="120" fill="#bb5618" font-size="34" font-weight="700">▀</text><text x="336.0" y="120" fill="#c46a1a" font-size="34" font-weight="700">▀</text><text x="377.0" y="120" fill="#ca741c" font-size="34" font-weight="700">▀</text><text x="397.5" y="120" fill="#ca781d" font-size="34" font-weight="700">▀</text><text x="418.0" y="120" fill="#ca7a1e" font-size="34" font-weight="700">▀</text><text x="459.0" y="120" fill="#ca801f" font-size="34" font-weight="700">▀</text><text x="479.5" y="120" fill="#ca8420" font-size="34" font-weight="700">▀</text><text x="500.0" y="120" fill="#cb8821" font-size="34" font-weight="700">▀</text><text x="561.5" y="120" fill="#cc9022" font-size="34" font-weight="700">▀</text>
+    <text x="172" y="132" fill="#766c63" font-size="14" font-style="italic">warm &amp; ready</text>
   </g>
 </svg>
