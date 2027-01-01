@@ -392,9 +392,19 @@ fn run_file(args: &ConvertArgs, theme: &Theme, input: &Path) -> Result<(), Smelt
             )
         })?;
         (doc, out)
-    } else if let Ok(out) =
-        smelt_formats::PandocPool::new().convert(&bytes, source.ext(), target.ext())
-    {
+    } else if source == Format::Latex || target == Format::Latex {
+        let out = smelt_formats::PandocPool::new()
+            .convert(&bytes, source.ext(), target.ext())
+            .map_err(|e| {
+                SmeltError::new(
+                    3,
+                    format!(
+                        "failed: {} -> {} ({e}; install pandoc or run 'smelt doctor')",
+                        input.display(),
+                        out_path.display()
+                    ),
+                )
+            })?;
         (
             smelt_core::Document {
                 meta: smelt_core::idm::Metadata::default(),
@@ -402,9 +412,21 @@ fn run_file(args: &ConvertArgs, theme: &Theme, input: &Path) -> Result<(), Smelt
             },
             out,
         )
-    } else if let Ok(out) =
-        smelt_formats::CalibrePool::new().convert(&bytes, source.ext(), target.ext())
+    } else if matches!(source, Format::Mobi | Format::Azw)
+        || matches!(target, Format::Mobi | Format::Azw)
     {
+        let out = smelt_formats::CalibrePool::new()
+            .convert(&bytes, source.ext(), target.ext())
+            .map_err(|e| {
+                SmeltError::new(
+                    3,
+                    format!(
+                        "failed: {} -> {} ({e}; install calibre or run 'smelt doctor')",
+                        input.display(),
+                        out_path.display()
+                    ),
+                )
+            })?;
         (
             smelt_core::Document {
                 meta: smelt_core::idm::Metadata::default(),
@@ -412,9 +434,19 @@ fn run_file(args: &ConvertArgs, theme: &Theme, input: &Path) -> Result<(), Smelt
             },
             out,
         )
-    } else if let Ok(out) =
-        smelt_formats::GroffPool::new().convert(&bytes, source.ext(), target.ext())
-    {
+    } else if source == Format::Man {
+        let out = smelt_formats::GroffPool::new()
+            .convert(&bytes, source.ext(), target.ext())
+            .map_err(|e| {
+                SmeltError::new(
+                    3,
+                    format!(
+                        "failed: {} -> {} ({e}; install groff or run 'smelt doctor')",
+                        input.display(),
+                        out_path.display()
+                    ),
+                )
+            })?;
         (
             smelt_core::Document {
                 meta: smelt_core::idm::Metadata::default(),

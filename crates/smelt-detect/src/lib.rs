@@ -27,6 +27,10 @@ pub enum Format {
     Rtf,
     Csv,
     Tsv,
+    Latex,
+    Mobi,
+    Azw,
+    Man,
     Unknown,
 }
 
@@ -48,6 +52,10 @@ impl Format {
             Format::Rtf => "Rtf",
             Format::Csv => "Csv",
             Format::Tsv => "Tsv",
+            Format::Latex => "Latex",
+            Format::Mobi => "Mobi",
+            Format::Azw => "Azw",
+            Format::Man => "Man",
             Format::Unknown => "Unknown",
         }
     }
@@ -69,6 +77,10 @@ impl Format {
             Format::Rtf => "rtf",
             Format::Csv => "csv",
             Format::Tsv => "tsv",
+            Format::Latex => "tex",
+            Format::Mobi => "mobi",
+            Format::Azw => "azw3",
+            Format::Man => "man",
             Format::Unknown => "txt",
         }
     }
@@ -95,6 +107,10 @@ impl Format {
             "rtf" => Format::Rtf,
             "csv" => Format::Csv,
             "tsv" => Format::Tsv,
+            "tex" | "latex" => Format::Latex,
+            "mobi" => Format::Mobi,
+            "azw" | "azw3" => Format::Azw,
+            "man" | "troff" | "roff" | "1" | "2" | "3" | "5" | "7" | "8" => Format::Man,
             _ => return None,
         })
     }
@@ -183,11 +199,19 @@ pub fn detect(bytes: &[u8], ext: Option<&str>) -> Detection {
         return detect_zip(bytes);
     }
 
+    if let Some(d) = detect_mobi(bytes, ext) {
+        return d;
+    }
+
     if let Some(d) = detect_rtf(bytes) {
         return d;
     }
 
     if let Some(d) = detect_html(bytes, ext) {
+        return d;
+    }
+
+    if let Some(d) = detect_latex_or_man(bytes, ext) {
         return d;
     }
 
@@ -282,6 +306,46 @@ fn detect_zip(bytes: &[u8]) -> Detection {
         confidence: Confidence::Guessed,
         evidence: "zip archive (unrecognized layout)",
     }
+}
+
+fn detect_mobi(bytes: &[u8], ext: Option<&str>) -> Option<Detection> {
+    if bytes.len() >= 68 && &bytes[60..68] == b"BOOKMOBI" {
+        let is_azw = matches!(
+            ext.map(|e| e.to_ascii_lowercase()).as_deref(),
+            Some("azw" | "azw3")
+        );
+        return Some(Detection {
+            format: if is_azw { Format::Azw } else { Format::Mobi },
+            confidence: Confidence::Certain,
+            evidence: "magic BOOKMOBI at offset 60",
+        });
+    }
+    None
+}
+
+fn detect_latex_or_man(bytes: &[u8], ext: Option<&str>) -> Option<Detection> {
+    let ext_lower = ext.map(|e| e.to_ascii_lowercase());
+    let plain_text_ext = matches!(ext_lower.as_deref(), Some("txt" | "text"));
+    if !plain_text_ext && valid_utf8(bytes) {
+        let head = &bytes[..bytes.len().min(4096)];
+        if find(head, b"\\documentclass").is_some() || find(head, b"\\begin{document}").is_some() {
+            return Some(Detection {
+                format: Format::Latex,
+                confidence: Confidence::Certain,
+                evidence: "marker \\documentclass / \\begin{document}",
+            });
+        }
+        let start = skip_bom_ws(head);
+        let rest = &head[start..];
+        if rest.starts_with(b".TH ") || rest.starts_with(b".\\\"") {
+            return Some(Detection {
+                format: Format::Man,
+                confidence: Confidence::Certain,
+                evidence: "troff/man header (.TH / .\\\")",
+            });
+        }
+    }
+    None
 }
 
 fn detect_rtf(bytes: &[u8]) -> Option<Detection> {
@@ -410,6 +474,10 @@ fn detect_text_family(ext: Option<&str>) -> Detection {
         "txt" | "text" | "" => (Format::Text, Confidence::Guessed, "valid UTF-8 text"),
         "csv" => (Format::Csv, Confidence::Guessed, "extension .csv"),
         "tsv" => (Format::Tsv, Confidence::Guessed, "extension .tsv"),
+        "tex" | "latex" => (Format::Latex, Confidence::Guessed, "extension .tex"),
+        "man" | "roff" | "troff" | "1" | "2" | "3" | "5" | "7" | "8" => {
+            (Format::Man, Confidence::Guessed, "extension .man")
+        }
         // An `.html`/`.htm` file that reached the text fallback contains no
         // HTML tag in its first KiB (bare fragment text, or a file whose
         // markup starts later). The extension is authoritative here: without
@@ -795,6 +863,44 @@ mod tests {
         assert!(Format::Odt.has_native_writer());
         assert!(Format::Rtf.has_native_reader());
         assert!(Format::Rtf.has_native_writer());
+        assert!(!Format::Latex.has_native_reader());
+        assert!(!Format::Mobi.has_native_reader());
+        assert!(!Format::Azw.has_native_reader());
+        assert!(!Format::Man.has_native_reader());
         assert!(!Format::Unknown.has_native_reader());
+    }
+
+    #[test]
+    fn latex_mobi_azw_man_detection_and_names() {
+        assert_eq!(Format::from_name("latex"), Some(Format::Latex));
+        assert_eq!(Format::from_name("tex"), Some(Format::Latex));
+        assert_eq!(Format::Latex.ext(), "tex");
+        assert_eq!(Format::from_name("mobi"), Some(Format::Mobi));
+        assert_eq!(Format::Mobi.ext(), "mobi");
+        assert_eq!(Format::from_name("azw"), Some(Format::Azw));
+        assert_eq!(Format::from_name("azw3"), Some(Format::Azw));
+        assert_eq!(Format::Azw.ext(), "azw3");
+        assert_eq!(Format::from_name("man"), Some(Format::Man));
+        assert_eq!(Format::from_name("troff"), Some(Format::Man));
+        assert_eq!(Format::from_name("1"), Some(Format::Man));
+        assert_eq!(Format::Man.ext(), "man");
+
+        let mut mobi = vec![0u8; 72];
+        mobi[60..68].copy_from_slice(b"BOOKMOBI");
+        assert_eq!(fmt(&mobi, None), Format::Mobi);
+        assert_eq!(detect(&mobi, None).confidence, Confidence::Certain);
+        assert_eq!(fmt(&mobi, Some("azw3")), Format::Azw);
+
+        let tex = b"\\documentclass{article}\n\\begin{document}\nHi\n\\end{document}\n";
+        assert_eq!(fmt(tex, None), Format::Latex);
+        assert_eq!(detect(tex, None).confidence, Confidence::Certain);
+        assert_eq!(fmt(b"% comment\n", Some("tex")), Format::Latex);
+        assert_eq!(fmt(tex, Some("txt")), Format::Text);
+
+        let man = b".TH SMELT 1 \"2027\" \"smelt\"\n.SH NAME\n";
+        assert_eq!(fmt(man, None), Format::Man);
+        assert_eq!(detect(man, None).confidence, Confidence::Certain);
+        assert_eq!(fmt(b"plain text\n", Some("man")), Format::Man);
+        assert_eq!(fmt(b"plain text\n", Some("1")), Format::Man);
     }
 }
