@@ -548,10 +548,7 @@ fn run_batch(
             .into_iter()
             .filter_entry(|e| {
                 let name = e.file_name().to_string_lossy();
-                if name.starts_with('.') && e.path() != input {
-                    return false;
-                }
-                true
+                !(name.starts_with('.') && e.path() != input)
             })
         {
             let entry = match entry {
