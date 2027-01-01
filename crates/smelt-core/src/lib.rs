@@ -6,10 +6,12 @@
 //! [`writer_for`]; dispatch is static in M0 and grows engine adapters in M1.
 
 pub mod error;
+pub mod fidelity;
 pub mod formats;
 pub mod idm;
 
 pub use error::{ReadError, WriteError};
+pub use fidelity::{FidelityReport, assess as assess_fidelity};
 pub use idm::{Align, Block, Document, Inline, Metadata};
 
 /// Format enum lives in the leaf crate `smelt-detect`; re-exported here so

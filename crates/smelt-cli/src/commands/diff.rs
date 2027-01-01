@@ -1,5 +1,6 @@
 //! Diff command: semantic structural diff on the IDM.
-//! Compares normalized document ASTs instead of rendered byte streams.
+//! Compares normalized document ASTs using an LCS block diff instead of
+//! index-paired comparison or raw byte streams.
 
 use std::fs;
 
@@ -8,6 +9,13 @@ use smelt_core::{Format, read_document};
 
 use crate::SmeltError;
 use crate::cli::DiffArgs;
+
+/// One semantic difference entry between two IDM block sequences.
+#[derive(Debug, Clone, PartialEq)]
+pub enum DiffOp<'a> {
+    Remove(usize, &'a Block),
+    Add(usize, &'a Block),
+}
 
 pub fn run(args: &DiffArgs) -> Result<(), SmeltError> {
     let b1 = fs::read(&args.file1)
@@ -38,7 +46,6 @@ pub fn run(args: &DiffArgs) -> Result<(), SmeltError> {
         doc2.blocks.len()
     );
 
-    // Metadata diff
     if doc1.meta != doc2.meta {
         if doc1.meta.title != doc2.meta.title {
             println!(
@@ -54,26 +61,60 @@ pub fn run(args: &DiffArgs) -> Result<(), SmeltError> {
         }
     }
 
-    // Block sequence diff
-    // shortcut: index-paired comparison, upgrade to Myers diff algorithm on IDM blocks if reordered blocks require tracking
-    let max_len = doc1.blocks.len().max(doc2.blocks.len());
-    for i in 0..max_len {
-        match (doc1.blocks.get(i), doc2.blocks.get(i)) {
-            (Some(b1), Some(b2)) if b1 != b2 => {
-                println!("  [-] block {}: {}", i + 1, summarize_block(b1));
-                println!("  [+] block {}: {}", i + 1, summarize_block(b2));
+    for op in diff_blocks(&doc1.blocks, &doc2.blocks) {
+        match op {
+            DiffOp::Remove(idx, b) => {
+                println!("  [-] block {}: {}", idx + 1, summarize_block(b));
             }
-            (Some(b1), None) => {
-                println!("  [-] block {}: {}", i + 1, summarize_block(b1));
+            DiffOp::Add(idx, b) => {
+                println!("  [+] block {}: {}", idx + 1, summarize_block(b));
             }
-            (None, Some(b2)) => {
-                println!("  [+] block {}: {}", i + 1, summarize_block(b2));
-            }
-            _ => {}
         }
     }
 
     Ok(())
+}
+
+/// Compute a minimal insertion/deletion sequence over IDM blocks via LCS.
+pub fn diff_blocks<'a>(a: &'a [Block], b: &'a [Block]) -> Vec<DiffOp<'a>> {
+    let n = a.len();
+    let m = b.len();
+    let mut dp = vec![vec![0usize; m + 1]; n + 1];
+
+    for i in (0..n).rev() {
+        for j in (0..m).rev() {
+            dp[i][j] = if a[i] == b[j] {
+                dp[i + 1][j + 1] + 1
+            } else {
+                dp[i + 1][j].max(dp[i][j + 1])
+            };
+        }
+    }
+
+    let mut ops = Vec::new();
+    let mut i = 0;
+    let mut j = 0;
+    while i < n && j < m {
+        if a[i] == b[j] {
+            i += 1;
+            j += 1;
+        } else if dp[i + 1][j] >= dp[i][j + 1] {
+            ops.push(DiffOp::Remove(i, &a[i]));
+            i += 1;
+        } else {
+            ops.push(DiffOp::Add(j, &b[j]));
+            j += 1;
+        }
+    }
+    while i < n {
+        ops.push(DiffOp::Remove(i, &a[i]));
+        i += 1;
+    }
+    while j < m {
+        ops.push(DiffOp::Add(j, &b[j]));
+        j += 1;
+    }
+    ops
 }
 
 fn inlines_to_text(inlines: &[Inline]) -> String {
@@ -94,7 +135,7 @@ fn inlines_to_text(inlines: &[Inline]) -> String {
     s
 }
 
-fn summarize_block(b: &Block) -> String {
+pub fn summarize_block(b: &Block) -> String {
     match b {
         Block::Heading { level, inlines } => {
             let txt = inlines_to_text(inlines);
@@ -148,5 +189,40 @@ fn truncate_preview(s: &str, max_len: usize) -> String {
     } else {
         let truncated: String = clean.chars().take(max_len).collect();
         format!("{truncated}...")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn para(s: &str) -> Block {
+        Block::Paragraph {
+            inlines: vec![Inline::Text(s.to_string())],
+        }
+    }
+
+    #[test]
+    fn identical_blocks_produce_no_ops() {
+        let a = vec![para("one"), para("two")];
+        assert!(diff_blocks(&a, &a).is_empty());
+    }
+
+    #[test]
+    fn insertion_at_start_emits_only_one_add() {
+        let a = vec![para("one"), para("two"), para("three")];
+        let b = vec![para("zero"), para("one"), para("two"), para("three")];
+        let ops = diff_blocks(&a, &b);
+        assert_eq!(ops.len(), 1, "expected 1 add, got {ops:?}");
+        assert!(matches!(ops[0], DiffOp::Add(0, _)));
+    }
+
+    #[test]
+    fn deletion_in_middle_emits_only_one_remove() {
+        let a = vec![para("one"), para("two"), para("three")];
+        let b = vec![para("one"), para("three")];
+        let ops = diff_blocks(&a, &b);
+        assert_eq!(ops.len(), 1, "expected 1 remove, got {ops:?}");
+        assert!(matches!(ops[0], DiffOp::Remove(1, _)));
     }
 }

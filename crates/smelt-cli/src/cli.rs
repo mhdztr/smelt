@@ -107,6 +107,10 @@ pub struct ConvertArgs {
     /// Recurse into subdirectories when converting a directory
     #[arg(short = 'r', long = "recursive")]
     pub recursive: bool,
+
+    /// Print structural IDM fidelity report after converting
+    #[arg(long)]
+    pub fidelity: bool,
 }
 
 #[derive(Debug, Args)]

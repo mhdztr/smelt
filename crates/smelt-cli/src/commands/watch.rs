@@ -62,6 +62,7 @@ fn scan_and_convert(
                     quiet: true,
                     verbose: false,
                     recursive: false,
+                    fidelity: false,
                 };
                 match convert::run(&cargs, theme, ColorChoice::Auto) {
                     Ok(()) => {

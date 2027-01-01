@@ -191,7 +191,7 @@ fn run_file(args: &ConvertArgs, theme: &Theme, input: &Path) -> Result<(), Smelt
 
     let started = Instant::now();
     // Try native first, fallback to soffice pool for office formats
-    let (_doc, out) = if reader_for(source).is_some() && writer_for(target).is_some() {
+    let (doc, out) = if reader_for(source).is_some() && writer_for(target).is_some() {
         let doc = if let Some(ref c) = cache {
             if let Some(cached) = c.get_document(
                 &bytes,
@@ -545,6 +545,13 @@ fn run_file(args: &ConvertArgs, theme: &Theme, input: &Path) -> Result<(), Smelt
             file_name(&out_path)
         };
         print_success(theme, &in_name, &out_name, out.len(), ms);
+    }
+    if args.fidelity
+        && reader_for(target).is_some()
+        && let Ok(roundtrip) = read_document(target, &out)
+    {
+        let report = smelt_core::fidelity::assess(&doc, &roundtrip);
+        eprintln!("{}", theme.dim(&format!("fidelity: {}", report.summary())));
     }
     Ok(())
 }
