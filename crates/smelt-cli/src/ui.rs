@@ -39,9 +39,18 @@ impl Theme {
                 .map(|v| v.to_string_lossy().into_owned())
         });
         let ascii_forced = std::env::var_os("SMELT_ASCII").is_some();
+        let modern_windows_term = cfg!(windows)
+            && (std::env::var_os("WT_SESSION").is_some()
+                || std::env::var_os("TERM_PROGRAM").is_some());
         Theme {
             color: resolve_color(choice, no_color, tty),
-            unicode: unicode_mode(term.as_deref(), locale.as_deref(), ascii_forced, tty),
+            unicode: unicode_mode_with_hint(
+                term.as_deref(),
+                locale.as_deref(),
+                ascii_forced,
+                tty,
+                modern_windows_term,
+            ),
         }
     }
 
@@ -152,14 +161,28 @@ fn resolve_color(choice: ColorChoice, no_color: bool, tty: bool) -> bool {
 /// Unicode glyphs require ALL of (DESIGN.md): a terminal, `TERM != linux`,
 /// the first defined of `LC_ALL`/`LC_CTYPE`/`LANG` containing utf-8
 /// (case-insensitive), and `SMELT_ASCII` unset. Pure core for testing.
+#[cfg(test)]
 fn unicode_mode(term: Option<&str>, locale: Option<&str>, ascii_forced: bool, tty: bool) -> bool {
+    unicode_mode_with_hint(term, locale, ascii_forced, tty, false)
+}
+
+fn unicode_mode_with_hint(
+    term: Option<&str>,
+    locale: Option<&str>,
+    ascii_forced: bool,
+    tty: bool,
+    modern_windows_term: bool,
+) -> bool {
     if ascii_forced || !tty || term == Some("linux") {
         return false;
     }
-    locale.is_some_and(|l| {
+    if locale.is_some_and(|l| {
         let lower = l.to_ascii_lowercase();
         lower.contains("utf-8") || lower.contains("utf8")
-    })
+    }) {
+        return true;
+    }
+    modern_windows_term && locale.is_none()
 }
 
 /// Decimal byte units: `B` integer below 1 KB, one decimal place above

@@ -161,7 +161,7 @@ pub fn open_browser(url: &str) {
     let _ = Command::new("open").arg(url).spawn();
 
     #[cfg(target_os = "windows")]
-    let _ = Command::new("cmd").args(["/C", "start", url]).spawn();
+    let _ = Command::new("cmd").args(["/C", "start", "", url]).spawn();
 }
 
 /// Return canonical extensions for all formats compiled with both reader and writer.

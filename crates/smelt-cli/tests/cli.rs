@@ -638,6 +638,7 @@ fn info_reports_txt_with_a_leading_tag_as_text_not_html() {
     assert_eq!(value["format"], "Text", "not HTML: {value}");
 }
 
+#[cfg(unix)]
 #[test]
 fn permission_denied_is_not_reported_as_a_missing_file() {
     // `metadata`/`detect_path` failures used to all map to exit 4 with

@@ -317,7 +317,7 @@ fn run_soffice_job(
         "--nofirststartwizard",
     ]);
     if let Some(prof) = profile {
-        let uri = format!("file://{}", prof.path().display());
+        let uri = path_to_file_uri(&prof.path().to_string_lossy());
         cmd.arg(format!("-env:UserInstallation={uri}"));
     }
     cmd.args(["--convert-to", output_ext, "--outdir"])
@@ -358,22 +358,44 @@ pub struct Preconditions {
     pub user: Option<String>,
 }
 
+fn path_to_file_uri(raw: &str) -> String {
+    let normalized = raw.replace('\\', "/");
+    if normalized.starts_with('/') {
+        format!("file://{normalized}")
+    } else {
+        format!("file:///{normalized}")
+    }
+}
+
 pub fn check_soffice_preconditions() -> Preconditions {
+    let user = std::env::var("USER")
+        .or_else(|_| std::env::var("USERNAME"))
+        .ok();
     if let Ok(path) = which::which("soffice") {
         return Preconditions {
             ok: true,
             message: "soffice found".to_string(),
             path: Some(path),
-            user: std::env::var("USER").ok(),
+            user,
         };
     }
-    for candidate in ["/usr/bin/soffice", "/usr/lib/libreoffice/program/soffice"] {
+    let candidates: &[&str] = if cfg!(target_os = "macos") {
+        &["/Applications/LibreOffice.app/Contents/MacOS/soffice"]
+    } else if cfg!(windows) {
+        &[
+            r"C:\Program Files\LibreOffice\program\soffice.exe",
+            r"C:\Program Files (x86)\LibreOffice\program\soffice.exe",
+        ]
+    } else {
+        &["/usr/bin/soffice", "/usr/lib/libreoffice/program/soffice"]
+    };
+    for candidate in candidates {
         if std::path::Path::new(candidate).exists() {
             return Preconditions {
                 ok: true,
                 message: "soffice found".to_string(),
                 path: Some(PathBuf::from(candidate)),
-                user: std::env::var("USER").ok(),
+                user,
             };
         }
     }
@@ -381,7 +403,7 @@ pub fn check_soffice_preconditions() -> Preconditions {
         ok: false,
         message: "soffice not found in PATH".to_string(),
         path: None,
-        user: std::env::var("USER").ok(),
+        user,
     }
 }
 
@@ -410,5 +432,22 @@ impl EnginePool for SofficePool {
 
     fn shutdown(&self) {
         self.stop();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::path_to_file_uri;
+
+    #[test]
+    fn path_to_file_uri_handles_unix_and_windows_paths() {
+        assert_eq!(
+            path_to_file_uri("/tmp/smelt-prof"),
+            "file:///tmp/smelt-prof"
+        );
+        assert_eq!(
+            path_to_file_uri(r"C:\Users\dev\AppData\Local\Temp\smelt"),
+            "file:///C:/Users/dev/AppData/Local/Temp/smelt"
+        );
     }
 }

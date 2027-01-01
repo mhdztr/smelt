@@ -14,15 +14,7 @@ pub struct Cache {
 
 impl Cache {
     pub fn new() -> Option<Self> {
-        let dir = std::env::var_os("XDG_CACHE_HOME")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| {
-                let home = std::env::var_os("HOME")
-                    .map(PathBuf::from)
-                    .unwrap_or_else(|| PathBuf::from("."));
-                home.join(".cache")
-            })
-            .join("smelt");
+        let dir = resolve_cache_dir();
         fs::create_dir_all(&dir).ok()?;
         Some(Self { dir })
     }
@@ -67,7 +59,25 @@ impl Cache {
 impl Default for Cache {
     fn default() -> Self {
         Self::new().unwrap_or_else(|| Cache {
-            dir: PathBuf::from("/tmp/smelt-cache"),
+            dir: std::env::temp_dir().join("smelt-cache"),
         })
     }
+}
+
+fn resolve_cache_dir() -> PathBuf {
+    if let Some(xdg) = std::env::var_os("XDG_CACHE_HOME").filter(|v| !v.is_empty()) {
+        return PathBuf::from(xdg).join("smelt");
+    }
+    if cfg!(windows) {
+        if let Some(local) = std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()) {
+            return PathBuf::from(local).join("smelt").join("cache");
+        }
+        if let Some(profile) = std::env::var_os("USERPROFILE").filter(|v| !v.is_empty()) {
+            return PathBuf::from(profile).join(".cache").join("smelt");
+        }
+    }
+    if let Some(home) = std::env::var_os("HOME").filter(|v| !v.is_empty()) {
+        return PathBuf::from(home).join(".cache").join("smelt");
+    }
+    std::env::temp_dir().join("smelt-cache")
 }
