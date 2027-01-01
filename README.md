@@ -33,7 +33,7 @@ Document converters usually split into two extremes: fragile glue scripts wrappi
 - **N + M IDM Pipeline:** Every input parses into a normalized Intermediate Document Model (IDM) and serializes out to any target format. Twenty native readers and writers turn 400 format pairs into one consistent, roundtrip-tested codebase with zero required Python, Node, or LibreOffice runtime.
 - **20 Native Formats, Matrix-Validated:** Built-in support for Markdown, HTML, plain text, CSV, TSV, JSON, DOCX, ODT, XLSX, ODS, PPTX, ODP, EPUB, PDF, RTF, LaTeX, man (troff), Org-mode, reStructuredText, and AsciiDoc. Tested across the full 20 x 20 = 400 pair matrix with strict XML 1.0 well-formedness checks and real LibreOffice, poppler, `xmllint`, and `unzip` validation.
 - **Minimalist Crucible TUI:** Launch `smelt` on a TTY for a borderless foundry interface with a sculpted copper-to-gold `SMELT` wordmark, living Crucible mascot, live target rail, inline preview slice, and mouse support. Press `w` at any time to spin up or stop the local web studio.
-- **Offline Browser Studio (`smelt ui`):** A calm Warm Studio Paper / Cast Iron drag-and-drop interface bound strictly to `127.0.0.1`. Converts all 20 native formats locally with live sandboxed HTML preview and zero network exposure.
+- **Offline Browser Studio (`smelt ui`):** A calm off-white / dark obsidian pixel-foundry drag-and-drop interface bound strictly to `127.0.0.1`. Converts all 20 native formats locally with live sandboxed HTML preview and zero network exposure.
 - **Power Workflows Built In:** Structural fidelity scoring (`--fidelity`), semantic LCS AST diff (`smelt diff`), event-driven recursive watching (`smelt watch -r -o`), lazy embedded Lua 5.4 AST filters (`--filter`), searchable PDF OCR layer injection (`smelt ocr -t pdf`), and warm LibreOffice worker pools for optional legacy acceleration.
 - **Accessible Everywhere:** First-class `SMELT_ASCII=1` (pure 7-bit ASCII wordmark, Crucible, and glyphs), `NO_COLOR` / `--color=never`, `SMELT_REDUCE_MOTION=1`, `--json` machine output, and documented exit codes (`0` / `1` / `2` / `3` / `4`).
 
@@ -49,7 +49,7 @@ Document converters usually split into two extremes: fragile glue scripts wrappi
       <sub><strong>Cast Complete &amp; Live Toggle</strong> - smiling verdigris Crucible, per-file fidelity scores, and active <code>web :PORT [w]</code> indicator.</sub>
     </td>
     <td align="center" width="50%">
-      <img src="https://raw.githubusercontent.com/mhdztr/smelt/main/docs/assets/screenshot-studio.png" alt="smelt offline localhost browser studio screenshot" width="100%" />
+      <img src="https://raw.githubusercontent.com/mhdztr/smelt/main/docs/assets/screenshot-studio.png?v=2" alt="smelt offline localhost browser studio screenshot" width="100%" />
       <br />
       <sub><strong>Offline Browser Studio (<code>smelt ui</code>)</strong> - drag-and-drop multi-file conversion bound strictly to <code>127.0.0.1</code> with zero uploads.</sub>
     </td>
