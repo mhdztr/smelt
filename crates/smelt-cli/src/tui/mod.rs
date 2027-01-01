@@ -247,3 +247,134 @@ fn resolve_palette(choice: ColorChoice) -> Palette {
     let resolved = crate::ui::Theme::new(choice);
     Palette::new(resolved.color, resolved.unicode)
 }
+
+#[cfg(test)]
+mod render_tests {
+    use super::*;
+    use ratatui::backend::TestBackend;
+    use std::fs;
+
+    use crate::tui::app::MeltResult;
+    use crate::tui::art;
+
+    fn render_to_string(app: &mut App, width: u16, height: u16) -> String {
+        let backend = TestBackend::new(width, height);
+        let mut terminal = Terminal::new(backend).expect("test backend");
+        terminal
+            .draw(|f| view::draw(f, app))
+            .expect("draw succeeds");
+        let buf = terminal.backend().buffer();
+        let mut out = String::new();
+        for y in 0..buf.area.height {
+            for x in 0..buf.area.width {
+                out.push_str(buf[(x, y)].symbol());
+            }
+            out.push('\n');
+        }
+        out
+    }
+
+    fn temp_sample_dir(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("smelt-tui-test-{}-{tag}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("mkdir");
+        fs::write(dir.join("notes.md"), "# Hi\n\n**bold**\n").expect("write md");
+        fs::write(dir.join("budget.csv"), "a,b\n1,2\n").expect("write csv");
+        dir
+    }
+
+    fn assert_clean_text(rendered: &str, ascii_only: bool) {
+        assert!(!rendered.contains('\u{2014}'), "em dash leaked:\n{rendered}");
+        for ch in rendered.chars() {
+            assert!(
+                !matches!(ch as u32, 0x1F300..=0x1FAFF),
+                "emoji leaked {ch:?}:\n{rendered}"
+            );
+            if ascii_only {
+                assert!(ch.is_ascii(), "non-ascii leaked {ch:?}:\n{rendered}");
+            }
+        }
+    }
+
+    #[test]
+    fn wide_unicode_renders_complete_uncut_wordmark_and_core() {
+        let dir = temp_sample_dir("wide");
+        let mut app = App::new(dir.clone(), Palette::new(true, true), 0);
+        let out = render_to_string(&mut app, 96, 26);
+        for row in art::WORDMARK_UNICODE {
+            assert!(out.contains(row), "missing wordmark row {row:?}:\n{out}");
+        }
+        assert!(out.contains("notes.md"));
+        assert!(out.contains("web [w]"));
+        assert!(out.contains("H T M L"));
+        assert!(out.contains("M E L T"));
+        assert_clean_text(&out, false);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn medium_and_narrow_terminals_do_not_panic_or_truncate_compact_mark() {
+        let dir = temp_sample_dir("narrow");
+        let mut app = App::new(dir.clone(), Palette::new(true, true), 0);
+        let med = render_to_string(&mut app, 64, 22);
+        assert!(med.contains("notes.md"));
+        assert_clean_text(&med, false);
+
+        let narrow = render_to_string(&mut app, 32, 16);
+        assert!(narrow.contains(art::WORDMARK_COMPACT));
+        assert_clean_text(&narrow, false);
+
+        let tiny = render_to_string(&mut app, 20, 10);
+        assert!(tiny.contains("S M E L T"));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn ascii_and_no_color_modes_are_pure_ascii() {
+        let dir = temp_sample_dir("ascii");
+        let mut app = App::new(dir.clone(), Palette::new(false, false), 0);
+        let out = render_to_string(&mut app, 90, 24);
+        for row in art::WORDMARK_ASCII {
+            assert!(out.contains(row), "missing ascii row {row:?}:\n{out}");
+        }
+        assert_clean_text(&out, true);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn melting_done_and_web_toggled_states_render_cleanly() {
+        let dir = temp_sample_dir("states");
+        let mut app = App::new(dir.clone(), Palette::new(true, true), 0);
+        app.phase = Phase::Melting;
+        app.melt_total = 2;
+        let melting = render_to_string(&mut app, 92, 24);
+        assert!(melting.contains("p o u r i n g"));
+        assert_clean_text(&melting, false);
+
+        app.phase = Phase::Done;
+        app.total_ms = 12;
+        app.results = vec![MeltResult {
+            name: "notes.md".to_string(),
+            out_name: "notes.html".to_string(),
+            out_bytes: 1200,
+            ms: 12,
+            fidelity_pct: Some(100),
+            error: None,
+        }];
+        let done = render_to_string(&mut app, 92, 24);
+        assert!(done.contains("fresh out the pot"));
+        assert!(done.contains("notes.html"));
+        assert!(done.contains("100%"));
+        assert_clean_text(&done, false);
+
+        // Live web server toggle flips indicator to active port and shuts down cleanly.
+        app.web_server = Some(crate::commands::ui_server::spawn_background(0).expect("srv"));
+        let port = app.web_server.as_ref().unwrap().port();
+        let web_on = render_to_string(&mut app, 92, 24);
+        assert!(web_on.contains(&format!("web :{port}")));
+        if let Some(mut srv) = app.web_server.take() {
+            srv.shutdown();
+        }
+        let _ = fs::remove_dir_all(&dir);
+    }
+}

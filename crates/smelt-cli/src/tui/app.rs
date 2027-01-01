@@ -543,18 +543,19 @@ impl App {
 
     /// Short italic mood voice beneath the sculpted `SMELT` wordmark.
     pub fn mood_caption(&self) -> String {
+        let sep = if self.palette.unicode { "·" } else { "-" };
         if let Some(msg) = self.active_notice() {
             return msg.to_string();
         }
         if let Some(ref err) = self.last_error {
             let short = err.chars().take(34).collect::<String>();
-            return format!("too cold · {short}");
+            return format!("too cold {sep} {short}");
         }
         match self.phase {
             Phase::Melting => {
                 let n = self.melt_total;
                 if n > 1 {
-                    format!("p o u r i n g · {n} files")
+                    format!("p o u r i n g {sep} {n} files")
                 } else {
                     "p o u r i n g".to_string()
                 }
@@ -562,23 +563,23 @@ impl App {
             Phase::Done => {
                 let ok_count = self.results.iter().filter(|r| r.error.is_none()).count();
                 if ok_count == 1 {
-                    format!("fresh out the pot · {} ms", self.total_ms)
+                    format!("fresh out the pot {sep} {} ms", self.total_ms)
                 } else {
-                    format!("fresh out the pot · {ok_count} cast")
+                    format!("fresh out the pot {sep} {ok_count} cast")
                 }
             }
             Phase::Idle => {
                 if self.selected.len() > 1 {
-                    return format!("fired up · {} ready", self.selected.len());
+                    return format!("fired up {sep} {} ready", self.selected.len());
                 }
                 let Some(entry) = self.current_entry() else {
-                    return "quiet forge · no files".to_string();
+                    return format!("quiet forge {sep} no files");
                 };
                 if entry.is_dir {
-                    return "simmering · peek inside".to_string();
+                    return format!("simmering {sep} peek inside");
                 }
                 if entry.format == self.target_format() {
-                    return "re-forging · tidy up?".to_string();
+                    return format!("re-forging {sep} tidy up?");
                 }
                 let vibe = match entry.format {
                     Format::Markdown => "crispy md",
@@ -591,7 +592,7 @@ impl App {
                     Format::Text => "plain text",
                     _ => "mystery ore",
                 };
-                format!("simmering · {vibe}")
+                format!("simmering {sep} {vibe}")
             }
         }
     }
