@@ -99,38 +99,52 @@ jobs:
   build-macos:
     needs: [preflight]
     if: always() && (needs.preflight.result == 'success' || github.event_name == 'workflow_dispatch')
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: aarch64-apple-darwin
-            smoke: true
-          - target: x86_64-apple-darwin
-            smoke: false
     runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
-      - name: Build CLI
-        run: cargo build --release --locked -p smelt-cli --target ${{ matrix.target }}
-      - name: Smoke test version
-        if: matrix.smoke
-        run: ./target/${{ matrix.target }}/release/smelt --version
-      - name: Package artifact
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - name: Build CLI (Apple Silicon + Intel)
         run: |
           set -euo pipefail
-          mkdir -p dist/pkg
-          cp target/${{ matrix.target }}/release/smelt dist/pkg/smelt
-          cp LICENSE README.md CHANGELOG.md dist/pkg/
-          tar -C dist/pkg -czf dist/smelt-${{ matrix.target }}.tar.gz smelt LICENSE README.md CHANGELOG.md
-      - name: Upload artifact
+          cargo build --release --locked -p smelt-cli --target aarch64-apple-darwin
+          cargo build --release --locked -p smelt-cli --target x86_64-apple-darwin
+      - name: Smoke test version
+        run: ./target/aarch64-apple-darwin/release/smelt --version
+      - name: Package tarballs and universal .pkg installer
+        run: |
+          set -euo pipefail
+          ver="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
+          mkdir -p dist/arm dist/intel dist/pkgroot
+          cp target/aarch64-apple-darwin/release/smelt dist/arm/smelt
+          cp LICENSE README.md CHANGELOG.md dist/arm/
+          tar -C dist/arm -czf dist/smelt-aarch64-apple-darwin.tar.gz smelt LICENSE README.md CHANGELOG.md
+
+          cp target/x86_64-apple-darwin/release/smelt dist/intel/smelt
+          cp LICENSE README.md CHANGELOG.md dist/intel/
+          tar -C dist/intel -czf dist/smelt-x86_64-apple-darwin.tar.gz smelt LICENSE README.md CHANGELOG.md
+
+          lipo -create \
+            target/aarch64-apple-darwin/release/smelt \
+            target/x86_64-apple-darwin/release/smelt \
+            -output dist/pkgroot/smelt
+          chmod 755 dist/pkgroot/smelt
+          pkgbuild \
+            --root dist/pkgroot \
+            --identifier io.github.mhdztr.smelt \
+            --version "$ver" \
+            --install-location /usr/local/bin \
+            dist/smelt-macos-universal.pkg
+      - name: Upload macOS artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: smelt-${{ matrix.target }}
-          path: dist/smelt-${{ matrix.target }}.tar.gz
+          name: smelt-macos
+          path: |
+            dist/smelt-aarch64-apple-darwin.tar.gz
+            dist/smelt-x86_64-apple-darwin.tar.gz
+            dist/smelt-macos-universal.pkg
           if-no-files-found: error
 
   build-windows:
@@ -148,18 +162,34 @@ jobs:
       - name: Smoke test version
         shell: pwsh
         run: ./target/x86_64-pc-windows-msvc/release/smelt.exe --version
-      - name: Package artifact
+      - name: Package zip and Inno Setup .exe installer
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
+          $ver = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"$' | Select-Object -First 1).Matches.Groups[1].Value
           New-Item -ItemType Directory -Force -Path dist/pkg | Out-Null
           Copy-Item target/x86_64-pc-windows-msvc/release/smelt.exe dist/pkg/smelt.exe
           Copy-Item LICENSE, README.md, CHANGELOG.md dist/pkg/
           Compress-Archive -Path dist/pkg/* -DestinationPath dist/smelt-x86_64-pc-windows-msvc.zip -Force
-      - name: Upload artifact
+
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+              $found = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+              if ($found) {
+                  $iscc = $found.Source
+              } else {
+                  choco install innosetup -y --no-progress
+                  $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+              }
+          }
+          & $iscc "/DAppVersion=$ver" packaging\windows\smelt.iss
+      - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: smelt-x86_64-pc-windows-msvc
-          path: dist/smelt-x86_64-pc-windows-msvc.zip
+          name: smelt-windows
+          path: |
+            dist/smelt-x86_64-pc-windows-msvc.zip
+            dist/smelt-windows-x86_64-setup.exe
           if-no-files-found: error
 
   build-wasm:
@@ -207,12 +237,57 @@ jobs:
           pattern: smelt-*
           path: dist
           merge-multiple: true
-      - name: Generate checksums and release notes
+      - name: Generate installers, checksums, Homebrew formula, and release notes
         run: |
           set -euo pipefail
           shopt -s nullglob
-          (cd dist && sha256sum ./*.tar.gz ./*.zip > checksums.sha256 && sha256sum -c checksums.sha256)
+          cp scripts/install.sh dist/install.sh
+          cp scripts/install.ps1 dist/install.ps1
+          (cd dist && sha256sum ./*.tar.gz ./*.zip ./*.pkg ./*.exe > checksums.sha256 && sha256sum -c checksums.sha256)
+
           tag="${GITHUB_REF_NAME#v}"
+          mac_arm_sha="$(awk '$2 ~ /smelt-aarch64-apple-darwin\.tar\.gz$/ { print $1 }' dist/checksums.sha256)"
+          mac_x64_sha="$(awk '$2 ~ /smelt-x86_64-apple-darwin\.tar\.gz$/ { print $1 }' dist/checksums.sha256)"
+          lin_x64_sha="$(awk '$2 ~ /smelt-x86_64-unknown-linux-musl\.tar\.gz$/ { print $1 }' dist/checksums.sha256)"
+          lin_arm_sha="$(awk '$2 ~ /smelt-aarch64-unknown-linux-musl\.tar\.gz$/ { print $1 }' dist/checksums.sha256)"
+
+          cat > dist/smelt.rb <<EOF
+          class Smelt < Formula
+            desc "Melt any document into any other (20 native Rust formats)"
+            homepage "https://github.com/mhdztr/smelt"
+            version "${tag}"
+            license :cannot_represent
+
+            on_macos do
+              if Hardware::CPU.arm?
+                url "https://github.com/mhdztr/smelt/releases/download/v${tag}/smelt-aarch64-apple-darwin.tar.gz"
+                sha256 "${mac_arm_sha}"
+              else
+                url "https://github.com/mhdztr/smelt/releases/download/v${tag}/smelt-x86_64-apple-darwin.tar.gz"
+                sha256 "${mac_x64_sha}"
+              end
+            end
+
+            on_linux do
+              if Hardware::CPU.arm?
+                url "https://github.com/mhdztr/smelt/releases/download/v${tag}/smelt-aarch64-unknown-linux-musl.tar.gz"
+                sha256 "${lin_arm_sha}"
+              else
+                url "https://github.com/mhdztr/smelt/releases/download/v${tag}/smelt-x86_64-unknown-linux-musl.tar.gz"
+                sha256 "${lin_x64_sha}"
+              end
+            end
+
+            def install
+              bin.install "smelt"
+            end
+
+            test do
+              assert_match "smelt", shell_output("#{bin}/smelt --version")
+            end
+          end
+          EOF
+
           awk -v tag="$tag" '
             $0 == "## [" tag "]" || index($0, "## [" tag "] - ") == 1 { found=1; next }
             /^## / { found=0 }
