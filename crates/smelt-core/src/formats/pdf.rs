@@ -578,6 +578,141 @@ pub fn inject_searchable_text_layer(
     Ok(out)
 }
 
+struct PdfPageBuilder {
+    pages: Vec<String>,
+    current: String,
+    y: f64,
+    in_text: bool,
+    current_font: &'static str,
+    current_size: u32,
+}
+
+impl PdfPageBuilder {
+    const LEFT: f64 = 48.0;
+    const RIGHT: f64 = 547.0;
+    const TOP: f64 = 786.0;
+    const BOTTOM: f64 = 54.0;
+
+    fn new() -> Self {
+        Self {
+            pages: Vec::new(),
+            current: String::new(),
+            y: Self::TOP,
+            in_text: false,
+            current_font: "F1",
+            current_size: 11,
+        }
+    }
+
+    fn end_text(&mut self) {
+        if self.in_text {
+            self.current.push_str("ET\n");
+            self.in_text = false;
+        }
+    }
+
+    fn new_page(&mut self) {
+        self.end_text();
+        if !self.current.is_empty() {
+            self.pages.push(std::mem::take(&mut self.current));
+        }
+        self.y = Self::TOP;
+    }
+
+    fn ensure_space(&mut self, needed: f64) {
+        if self.y - needed < Self::BOTTOM {
+            self.new_page();
+        }
+    }
+
+    fn write_line(&mut self, font: &'static str, size: u32, leading: f64, text: &str) {
+        self.ensure_space(leading);
+        if !self.in_text {
+            self.current
+                .push_str(&format!("BT {} {} Td\n", Self::LEFT, self.y));
+            self.current.push_str(&format!("/{font} {size} Tf\n"));
+            self.current_font = font;
+            self.current_size = size;
+            self.in_text = true;
+        } else if self.current_font != font || self.current_size != size {
+            self.current.push_str(&format!("/{font} {size} Tf\n"));
+            self.current_font = font;
+            self.current_size = size;
+        }
+        self.current
+            .push_str(&format!("({}) Tj 0 -{} Td\n", escape_pdf_str(text), leading));
+        self.y -= leading;
+    }
+
+    fn gap(&mut self, height: f64) {
+        if self.y - height < Self::BOTTOM {
+            self.new_page();
+            return;
+        }
+        if self.in_text {
+            self.current.push_str(&format!("0 -{} Td\n", height));
+        }
+        self.y -= height;
+    }
+
+    fn draw_rule(&mut self, thickness: f64) {
+        self.ensure_space(10.0);
+        self.end_text();
+        let line_y = self.y + 4.0;
+        self.current.push_str(&format!(
+            "q {thickness} w 0.65 0.62 0.58 RG {} {line_y} m {} {line_y} l S Q\n",
+            Self::LEFT,
+            Self::RIGHT
+        ));
+        self.y -= 10.0;
+    }
+
+    fn finish(mut self) -> Vec<String> {
+        self.end_text();
+        if !self.current.is_empty() || self.pages.is_empty() {
+            self.pages.push(self.current);
+        }
+        self.pages
+    }
+}
+
+fn wrap_line(line: &str, max_chars: usize) -> Vec<String> {
+    if line.is_empty() {
+        return vec![String::new()];
+    }
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    for word in line.split_whitespace() {
+        if cur.is_empty() {
+            if word.chars().count() <= max_chars {
+                cur.push_str(word);
+            } else {
+                let chars: Vec<char> = word.chars().collect();
+                for chunk in chars.chunks(max_chars) {
+                    out.push(chunk.iter().collect());
+                }
+            }
+        } else if cur.chars().count() + 1 + word.chars().count() <= max_chars {
+            cur.push(' ');
+            cur.push_str(word);
+        } else {
+            out.push(std::mem::take(&mut cur));
+            if word.chars().count() <= max_chars {
+                cur.push_str(word);
+            } else {
+                let chars: Vec<char> = word.chars().collect();
+                for chunk in chars.chunks(max_chars) {
+                    out.push(chunk.iter().collect());
+                }
+            }
+        }
+    }
+    if !cur.is_empty() {
+        out.push(cur);
+    }
+    out
+}
+
 impl Writer for PdfWriter {
     fn write(&self, doc: &Document, _fmt: Format) -> Result<Vec<u8>, WriteError> {
         let mut doc_pdf = LopdfDoc::with_version("1.5");
@@ -592,51 +727,70 @@ impl Writer for PdfWriter {
             ("Subtype", "Type1".into()),
             ("BaseFont", "Helvetica-Bold".into()),
         ]));
+        let font_f3 = doc_pdf.add_object(Dictionary::from_iter(vec![
+            ("Type", "Font".into()),
+            ("Subtype", "Type1".into()),
+            ("BaseFont", "Courier".into()),
+        ]));
         let resources_id = doc_pdf.add_object(Dictionary::from_iter(vec![(
             "Font",
-            Dictionary::from_iter(vec![("F1", font_f1.into()), ("F2", font_f2.into())]).into(),
+            Dictionary::from_iter(vec![
+                ("F1", font_f1.into()),
+                ("F2", font_f2.into()),
+                ("F3", font_f3.into()),
+            ])
+            .into(),
         )]));
 
-        let mut content = String::from("BT 50 780 Td /F1 11 Tf 14 TL\n");
+        let mut pb = PdfPageBuilder::new();
 
         for block in &doc.blocks {
             match block {
                 Block::Heading { level, inlines } => {
                     let text = inlines_to_text(inlines);
-                    let (font_size, leading) = match level {
-                        1 => (18, 22),
-                        2 => (15, 18),
-                        _ => (13, 16),
+                    let (font_size, leading, max_chars) = match level {
+                        1 => (18, 23.0, 52),
+                        2 => (15, 19.0, 62),
+                        _ => (13, 17.0, 72),
                     };
-                    content.push_str(&format!("/F2 {} Tf {} TL\n", font_size, leading));
-                    for line in text.lines() {
-                        let escaped = escape_pdf_str(line);
-                        content.push_str(&format!("({}) Tj T*\n", escaped));
+                    for raw in text.lines() {
+                        for line in wrap_line(raw, max_chars) {
+                            pb.write_line("F2", font_size, leading, &line);
+                        }
                     }
-                    content.push_str("/F1 11 Tf 14 TL T*\n");
+                    pb.gap(6.0);
                 }
                 Block::Paragraph { inlines } => {
                     let text = inlines_to_text(inlines);
-                    for line in text.lines() {
-                        let escaped = escape_pdf_str(line);
-                        content.push_str(&format!("({}) Tj T*\n", escaped));
+                    for raw in text.lines() {
+                        for line in wrap_line(raw, 86) {
+                            pb.write_line("F1", 11, 14.5, &line);
+                        }
                     }
-                    content.push_str("T*\n");
+                    pb.gap(8.0);
                 }
                 Block::CodeBlock { text, .. } => {
-                    for line in text.lines() {
-                        let escaped = escape_pdf_str(line);
-                        content.push_str(&format!("({}) Tj T*\n", escaped));
+                    for raw in text.lines() {
+                        let chars: Vec<char> = raw.chars().collect();
+                        if chars.is_empty() {
+                            pb.write_line("F3", 9, 12.0, "");
+                        } else {
+                            for chunk in chars.chunks(82) {
+                                let s: String = chunk.iter().collect();
+                                pb.write_line("F3", 9, 12.0, &s);
+                            }
+                        }
                     }
-                    content.push_str("T*\n");
+                    pb.gap(8.0);
                 }
                 Block::List { .. } => {
                     let text = block_to_text(block);
-                    for line in text.lines() {
-                        let escaped = escape_pdf_str(line);
-                        content.push_str(&format!("({}) Tj T*\n", escaped));
+                    for raw in text.lines() {
+                        for line in wrap_line(raw, 84) {
+                            pb.write_line("F1", 11, 14.5, &line);
+                        }
                     }
-                    content.push_str("T*\n");
+                    pb.gap(8.0);
                 }
                 Block::Table { header, rows, .. } => {
                     if !header.is_empty() {
@@ -645,8 +799,10 @@ impl Writer for PdfWriter {
                             .map(|cell| inlines_to_text(cell))
                             .collect::<Vec<_>>()
                             .join(" | ");
-                        let escaped = escape_pdf_str(&header_str);
-                        content.push_str(&format!("({}) Tj T*\n", escaped));
+                        for line in wrap_line(&header_str, 84) {
+                            pb.write_line("F2", 10, 14.0, &line);
+                        }
+                        pb.draw_rule(0.8);
                     }
                     for row in rows {
                         let row_str = row
@@ -654,55 +810,59 @@ impl Writer for PdfWriter {
                             .map(|cell| inlines_to_text(cell))
                             .collect::<Vec<_>>()
                             .join(" | ");
-                        let escaped = escape_pdf_str(&row_str);
-                        content.push_str(&format!("({}) Tj T*\n", escaped));
+                        for line in wrap_line(&row_str, 92) {
+                            pb.write_line("F1", 9, 13.0, &line);
+                        }
                     }
-                    content.push_str("T*\n");
+                    pb.gap(10.0);
                 }
                 Block::Blockquote { blocks } => {
                     for b in blocks {
                         let text = block_to_text(b);
-                        for line in text.lines() {
-                            let escaped = escape_pdf_str(&format!("> {}", line));
-                            content.push_str(&format!("({}) Tj T*\n", escaped));
+                        for raw in text.lines() {
+                            for line in wrap_line(raw, 82) {
+                                pb.write_line("F1", 10, 14.0, &format!("> {line}"));
+                            }
                         }
                     }
-                    content.push_str("T*\n");
+                    pb.gap(8.0);
                 }
                 Block::Rule => {
-                    content.push_str(&format!(
-                        "({}) Tj T*\n",
-                        escape_pdf_str("----------------------------------------")
-                    ));
+                    pb.draw_rule(0.6);
                 }
                 Block::Image { alt, .. } => {
                     if !alt.is_empty() {
-                        let escaped = escape_pdf_str(&format!("[Image: {}]", alt));
-                        content.push_str(&format!("({}) Tj T*\n", escaped));
-                        content.push_str("T*\n");
+                        pb.write_line("F1", 10, 14.0, &format!("[Image: {alt}]"));
+                        pb.gap(6.0);
                     }
                 }
             }
         }
-        content.push_str("ET\n");
 
-        let content_id = doc_pdf.add_object(Stream::new(Dictionary::new(), content.into_bytes()));
-        let page_id = doc_pdf.add_object(Dictionary::from_iter(vec![
-            ("Type", "Page".into()),
-            ("Parent", pages_id.into()),
-            ("Contents", content_id.into()),
-            (
-                "MediaBox",
-                vec![0.into(), 0.into(), 595.into(), 842.into()].into(),
-            ),
-            ("Resources", resources_id.into()),
-        ]));
+        let page_streams = pb.finish();
+        let mut kids: Vec<Object> = Vec::with_capacity(page_streams.len());
+        for stream_str in page_streams {
+            let content_id =
+                doc_pdf.add_object(Stream::new(Dictionary::new(), stream_str.into_bytes()));
+            let page_id = doc_pdf.add_object(Dictionary::from_iter(vec![
+                ("Type", "Page".into()),
+                ("Parent", pages_id.into()),
+                ("Contents", content_id.into()),
+                (
+                    "MediaBox",
+                    vec![0.into(), 0.into(), 595.into(), 842.into()].into(),
+                ),
+                ("Resources", resources_id.into()),
+            ]));
+            kids.push(page_id.into());
+        }
+        let page_count = kids.len() as i64;
         doc_pdf.objects.insert(
             pages_id,
             Dictionary::from_iter(vec![
                 ("Type", "Pages".into()),
-                ("Kids", vec![page_id.into()].into()),
-                ("Count", 1.into()),
+                ("Kids", kids.into()),
+                ("Count", page_count.into()),
             ])
             .into(),
         );
@@ -1014,5 +1174,50 @@ mod tests {
             .collect::<Vec<_>>()
             .join("\n");
         assert!(text.contains("Scanned invoice total 42.00"), "got: {text}");
+    }
+
+    #[test]
+    fn pdf_writer_paginates_large_tables_across_multiple_pages() {
+        let rows: Vec<Vec<Vec<Inline>>> = (1..=65)
+            .map(|i| {
+                vec![
+                    vec![Inline::Text(format!("Row {i}"))],
+                    vec![Inline::Text(format!("Value {}", i * 10))],
+                ]
+            })
+            .collect();
+        let doc = Document {
+            meta: Metadata::default(),
+            blocks: vec![
+                Block::Heading {
+                    level: 1,
+                    inlines: vec![Inline::Text("Large Table Report".to_string())],
+                },
+                Block::Table {
+                    align: vec![Align::Left, Align::Right],
+                    header: vec![
+                        vec![Inline::Text("Item".to_string())],
+                        vec![Inline::Text("Amount".to_string())],
+                    ],
+                    rows,
+                },
+            ],
+        };
+        let bytes = PdfWriter.write(&doc, Format::Pdf).expect("write pdf");
+        let loaded = LopdfDoc::load_mem(&bytes).expect("load pdf");
+        assert!(
+            loaded.get_pages().len() >= 2,
+            "expected >= 2 pages, got {}",
+            loaded.get_pages().len()
+        );
+        let parsed = PdfReader.read(&bytes, Format::Pdf).expect("read back");
+        let text = parsed
+            .blocks
+            .iter()
+            .map(block_to_text)
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(text.contains("Row 1"), "missing Row 1");
+        assert!(text.contains("Row 65"), "missing Row 65");
     }
 }
