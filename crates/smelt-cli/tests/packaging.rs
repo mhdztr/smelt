@@ -58,6 +58,17 @@ fn pyproject_declares_maturin_bin_package_and_matches_workspace() {
 }
 
 #[test]
+fn license_is_mitnc_1_1_and_pyproject_matches() {
+    let root = repo_root();
+    let license = fs::read_to_string(root.join("LICENSE")).expect("LICENSE readable");
+    assert!(license.contains("SPDX-License-Identifier: LicenseRef-MITNC-1.1"));
+    assert!(license.contains("Copyright (c) 2026 mhdztr"));
+
+    let raw = fs::read_to_string(root.join("pyproject.toml")).expect("pyproject.toml readable");
+    assert!(!raw.contains("OSI Approved :: MIT License"));
+}
+
+#[test]
 fn legacy_aur_artifacts_are_removed() {
     let root = repo_root();
     assert!(!root.join("packaging/aur").exists());

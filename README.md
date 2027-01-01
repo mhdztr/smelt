@@ -13,8 +13,8 @@ Single-binary Rust converter with 20 native formats, a minimalist Crucible TUI, 
 [![CI](https://github.com/mhdztr/smelt/actions/workflows/ci.yml/badge.svg)](https://github.com/mhdztr/smelt/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/mhdztr/smelt?display_name=tag)](https://github.com/mhdztr/smelt/releases/latest)
 [![PyPI](https://img.shields.io/pypi/v/smelt-doc)](https://pypi.org/project/smelt-doc/)
-[![License: MIT](https://img.shields.io/github/license/mhdztr/smelt)](LICENSE)
-![Rust 2024 edition](https://img.shields.io/badge/rust-2024%20edition-3a3d4a?logo=rust&logoColor=white)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-d96226)](LICENSE)
+![Rust 1.85+](https://img.shields.io/badge/rust-1.85%2B-3a3d4a?logo=rust&logoColor=white)
 ![20 Native Formats](https://img.shields.io/badge/native%20formats-20-d96226)
 ![Linux and WASM](https://img.shields.io/badge/platform-linux%20%7C%20wasm-3a3d4a)
 
@@ -159,7 +159,7 @@ sha256sum -c checksums.sha256
 
 ### From Source (Cargo)
 
-Requires a stable Rust toolchain (**2024 edition**) and a C compiler for the default vendored Lua filter feature:
+Requires Rust **1.85+** (2024 language edition) and a C compiler for the default vendored Lua filter feature:
 
 ```sh
 cargo install --path crates/smelt-cli --locked
@@ -277,4 +277,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines, crate dependency boundari
 
 ## License
 
-MIT - see [LICENSE](LICENSE).
+MIT + No Capture License (MITNC-1.1) - see [LICENSE](LICENSE).

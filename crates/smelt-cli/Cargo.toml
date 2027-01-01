@@ -3,7 +3,7 @@ name = "smelt-cli"
 description = "Melt any document into any other"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 repository.workspace = true
 
 [[bin]]

@@ -3,7 +3,7 @@ name = "smelt-wasm"
 description = "WebAssembly bindings for smelt document conversion"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 repository.workspace = true
 
 [lib]
