@@ -5,6 +5,18 @@ All notable changes to `smelt` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-31
+
+### Changed
+
+- Switched repository license to the MIT + No Capture License (`MITNC-1.1`,
+  `LicenseRef-MITNC-1.1`) and updated Cargo/PyPI license metadata accordingly.
+- Updated `README.md` Rust badge to `Rust 1.85+` and release dates to 2026.
+
+### Fixed
+
+- Updated the macOS PyPI wheel CI runner from retired `macos-14` to `macos-15`.
+
 ## [1.0.0] - 2026-12-31
 
 ### Added
