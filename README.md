@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/mhdztr/smelt/main/docs/assets/logo.gif" alt="smelt - Animated Cast-iron Crucible mascot and wordmark" width="560" />
+<img src="https://raw.githubusercontent.com/mhdztr/smelt/main/docs/assets/logo.gif?v=2" alt="smelt - Animated Cast-iron Crucible mascot and wordmark" width="560" />
 
 <br />
 
