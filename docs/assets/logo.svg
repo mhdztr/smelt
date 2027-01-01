@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="214" viewBox="0 0 840 214">
+  <defs>
+    <linearGradient id="molten" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#d96226"/>
+      <stop offset="50%" stop-color="#f09a36"/>
+      <stop offset="100%" stop-color="#ffd166"/>
+    </linearGradient>
+    <linearGradient id="molten-mid" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#cf5d24"/>
+      <stop offset="50%" stop-color="#e59133"/>
+      <stop offset="100%" stop-color="#ecc45e"/>
+    </linearGradient>
+    <linearGradient id="molten-low" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#b85322"/>
+      <stop offset="50%" stop-color="#c97f2e"/>
+      <stop offset="100%" stop-color="#d4b054"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="838" height="212" rx="16" fill="#12100e" stroke="#2e2924" stroke-width="1.5"/>
+  <g font-family="DejaVu Sans Mono, monospace" xml:space="preserve">
+    <line x1="56" y1="154" x2="784" y2="154" stroke="#3d352e" stroke-width="1.5"/>
+
+    <!-- Living Crucible mascot (from crates/smelt-cli/src/tui/art.rs) -->
+    <text x="108" y="66"  fill="#ffd166" font-size="14">✦</text>
+    <text x="148" y="54"  fill="#f09a36" font-size="13">°</text>
+    <text x="178" y="68"  fill="#857a6f" font-size="14">·</text>
+
+    <text x="148" y="88"  fill="#f09a36" font-size="22" font-weight="700" text-anchor="middle">▗▟█▓█▙▖</text>
+    <text x="148" y="110" fill="#b8b0a8" font-size="22" font-weight="700" text-anchor="middle">▜█   █▛</text>
+    <text x="148" y="110" fill="#f4ece1" font-size="22" font-weight="700" text-anchor="middle">▀ ▀</text>
+    <text x="148" y="132" fill="#b8b0a8" font-size="22" font-weight="700" text-anchor="middle">▝▟▄▄▄▙▘</text>
+    <text x="148" y="149" fill="#857a6f" font-size="18" font-weight="700" text-anchor="middle">▘   ▝</text>
+
+    <!-- Complete uncut 3-line SMELT wordmark -->
+    <text x="272" y="78"  fill="url(#molten)"     font-size="34" font-weight="700">█▀▀ █▄ ▄█ █▀▀ █   ▀█▀</text>
+    <text x="272" y="110" fill="url(#molten-mid)" font-size="34" font-weight="700">▀▀█ █ ▀ █ █▀▀ █    █ </text>
+    <text x="272" y="142" fill="url(#molten-low)" font-size="34" font-weight="700">▀▀▀ ▀   ▀ ▀▀▀ ▀▀▀  ▀ </text>
+
+    <!-- Subtitle and surface pills -->
+    <text x="58" y="185" fill="#857a6f" font-size="13">melt any document into any other · 20 native Rust formats</text>
+
+    <rect x="526" y="168" width="56" height="24" rx="6" fill="#261b12" stroke="#f09a36" stroke-width="0.9"/>
+    <text x="554" y="184" fill="#f09a36" font-size="11.5" font-weight="700" text-anchor="middle">CLI</text>
+
+    <rect x="590" y="168" width="56" height="24" rx="6" fill="#262011" stroke="#ffd166" stroke-width="0.9"/>
+    <text x="618" y="184" fill="#ffd166" font-size="11.5" font-weight="700" text-anchor="middle">TUI</text>
+
+    <rect x="654" y="168" width="130" height="24" rx="6" fill="#13241c" stroke="#5cd69a" stroke-width="0.9"/>
+    <text x="719" y="184" fill="#5cd69a" font-size="11.5" font-weight="700" text-anchor="middle">127.0.0.1 studio</text>
+  </g>
+</svg>
