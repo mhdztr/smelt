@@ -16,7 +16,7 @@ Single-binary Rust converter with 20 native formats, a minimalist Crucible TUI, 
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-d96226)](LICENSE)
 ![Rust 1.85+](https://img.shields.io/badge/rust-1.85%2B-3a3d4a?logo=rust&logoColor=white)
 ![20 Native Formats](https://img.shields.io/badge/native%20formats-20-d96226)
-![Linux and WASM](https://img.shields.io/badge/platform-linux%20%7C%20wasm-3a3d4a)
+![Linux, macOS, Windows, and WASM](https://img.shields.io/badge/platform-linux%20%7C%20macos%20%7C%20windows%20%7C%20wasm-3a3d4a)
 
 <br />
 
@@ -149,6 +149,9 @@ Tagged `v*` releases publish archives on [Releases](https://github.com/mhdztr/sm
 - `smelt-aarch64-unknown-linux-gnu.tar.gz`
 - `smelt-x86_64-unknown-linux-musl.tar.gz`
 - `smelt-aarch64-unknown-linux-musl.tar.gz`
+- `smelt-aarch64-apple-darwin.tar.gz`
+- `smelt-x86_64-apple-darwin.tar.gz`
+- `smelt-x86_64-pc-windows-msvc.zip`
 - `smelt-wasm-web-pkg.tar.gz`
 
 Extract the archive, verify its checksum, and place `smelt` on your `PATH`:
@@ -237,7 +240,7 @@ smelt convert input.md -o output.html --filter examples/uppercase-headings.lua
 smelt watch -r -o dist/ -t html docs/
 ```
 
-Configuration lives in `~/.config/smelt/config.toml` (TOML). Documented exit codes:
+Configuration lives in `~/.config/smelt/config.toml` on Linux/macOS and `%APPDATA%\smelt\config.toml` on Windows (TOML). Documented exit codes:
 
 | Code | Meaning |
 | --- | --- |

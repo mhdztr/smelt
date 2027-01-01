@@ -5,6 +5,29 @@ All notable changes to `smelt` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] - 2026-12-31
+
+### Added
+
+- Native macOS (`aarch64-apple-darwin`, `x86_64-apple-darwin`) and Windows
+  (`x86_64-pc-windows-msvc`) release archives on GitHub Releases alongside
+  Linux and WASM, plus Intel macOS PyPI wheel coverage (`smelt-doc`).
+- Multi-platform CI test matrix across `ubuntu-latest`, `macos-15`, and
+  `windows-latest`.
+
+### Fixed
+
+- Added Windows `%APPDATA%` / `%LOCALAPPDATA%` / `%USERPROFILE%` config and
+  cache directory resolution (removing hardcoded `/tmp/smelt-cache` fallback).
+- Added Windows `PATHEXT` lookup and standard macOS/Windows/Linux install
+  paths for LibreOffice `soffice`, plus RFC 8089 `file:///` URIs for
+  `-env:UserInstallation=...` and `USER`/`USERNAME` fallback.
+- Fixed Windows browser launch (`cmd /C start "" <url>`).
+- Enabled Unicode Crucible glyphs by default on modern Windows terminals
+  (`WT_SESSION` / `TERM_PROGRAM`) while still honoring `SMELT_ASCII=1`.
+- Gated Unix permission test in `tests/cli.rs` with `#[cfg(unix)]` so the full
+  test suite compiles and passes on Windows.
+
 ## [1.0.1] - 2026-12-31
 
 ### Changed
