@@ -129,9 +129,31 @@ SMELT_REDUCE_MOTION=1 smelt   # freeze Crucible animation and transitions
 
 ## Install
 
-### pip / pipx / uv (Recommended)
+### Windows (PowerShell or Setup `.exe`)
 
-Install the prebuilt native Rust `smelt` binary from PyPI (`smelt-doc`, packaged with `maturin` `bindings = "bin"`):
+One-line PowerShell installer (verifies SHA-256 and adds `smelt` to your User `PATH`, no admin required):
+
+```powershell
+irm https://github.com/mhdztr/smelt/releases/latest/download/install.ps1 | iex
+```
+
+Or download and double-click **`smelt-windows-x86_64-setup.exe`** from [Releases](https://github.com/mhdztr/smelt/releases/latest).
+
+### macOS & Linux (One-liner, Universal `.pkg`, or Homebrew)
+
+One-line shell installer (auto-detects Apple Silicon, Intel Mac, Linux `x86_64`/`aarch64`, and verifies SHA-256):
+
+```sh
+curl -fsSL https://github.com/mhdztr/smelt/releases/latest/download/install.sh | sh
+```
+
+- **macOS double-click installer**: download **`smelt-macos-universal.pkg`** (Apple Silicon + Intel) from [Releases](https://github.com/mhdztr/smelt/releases/latest). Because release installers are unsigned open-source binaries, right-click and choose **Open** on first launch if Gatekeeper prompts (or use the shell installer above).
+- **Windows SmartScreen note**: the setup `.exe` is unsigned; click **More info -> Run anyway** if SmartScreen prompts, or use the PowerShell installer above.
+- **Homebrew formula**: every release attaches a checksummed **`smelt.rb`** formula (`brew install ./smelt.rb`).
+
+### pip / pipx / uv (Cross-Platform PyPI)
+
+Install the prebuilt native Rust `smelt` binary from PyPI (`smelt-doc`, wheels for Linux, macOS Apple Silicon & Intel, and Windows):
 
 ```sh
 pip install smelt-doc          # or: pipx install smelt-doc
@@ -141,20 +163,20 @@ uvx --from smelt-doc smelt     # run without installing
 
 See [docs/PYPI.md](docs/PYPI.md) for the Trusted Publishing and local wheel build runbook.
 
-### Prebuilt Binaries (GitHub Releases)
+### Portable Archives (GitHub Releases)
 
-Tagged `v*` releases publish archives on [Releases](https://github.com/mhdztr/smelt/releases/latest):
+Tagged `v*` releases also publish portable archives and installers on [Releases](https://github.com/mhdztr/smelt/releases/latest):
 
-- `smelt-x86_64-unknown-linux-gnu.tar.gz`
-- `smelt-aarch64-unknown-linux-gnu.tar.gz`
-- `smelt-x86_64-unknown-linux-musl.tar.gz`
-- `smelt-aarch64-unknown-linux-musl.tar.gz`
-- `smelt-aarch64-apple-darwin.tar.gz`
-- `smelt-x86_64-apple-darwin.tar.gz`
-- `smelt-x86_64-pc-windows-msvc.zip`
-- `smelt-wasm-web-pkg.tar.gz`
+- `smelt-windows-x86_64-setup.exe` (Windows installer, auto-PATH, no admin)
+- `smelt-x86_64-pc-windows-msvc.zip` (Windows portable)
+- `smelt-macos-universal.pkg` (macOS Apple Silicon + Intel installer)
+- `smelt-aarch64-apple-darwin.tar.gz` / `smelt-x86_64-apple-darwin.tar.gz` (macOS portable)
+- `smelt-x86_64-unknown-linux-gnu.tar.gz` / `smelt-aarch64-unknown-linux-gnu.tar.gz` (Linux glibc)
+- `smelt-x86_64-unknown-linux-musl.tar.gz` / `smelt-aarch64-unknown-linux-musl.tar.gz` (Linux static)
+- `smelt-wasm-web-pkg.tar.gz` (WASM web package)
+- `install.ps1`, `install.sh`, `smelt.rb`, `checksums.sha256`
 
-Extract the archive, verify its checksum, and place `smelt` on your `PATH`:
+Verify any downloaded archive with:
 
 ```sh
 sha256sum -c checksums.sha256
