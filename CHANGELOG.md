@@ -5,6 +5,21 @@ All notable changes to `smelt` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.4] - 2026-12-31
+
+### Changed
+
+- Replaced the rounded SVG Crucible mascot in both `smelt ui` and the WASM
+  `demo/` studio with a crisp pixelated Cast-Iron Crucible mascot
+  (`shape-rendering="crispEdges"`) featuring pixel steam sparks, dithered
+  molten rim states, pixel-snapped pointer tracking, and a stepped pour stream.
+- Switched the web studio palette from warm beige to cool neutral off-white
+  and dark obsidian with cohesive pixel-foundry styling, pixel `SMELT`
+  wordmark, pixel upload icons, zero-flash `<head>` theme init, and instant
+  default format-tile rendering.
+- Made the README hero Crucible GIF transparent (removing the dark pill
+  clutter) and refreshed `docs/assets/screenshot-studio.png`.
+
 ## [1.0.3] - 2026-12-31
 
 ### Added
