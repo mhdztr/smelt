@@ -132,6 +132,12 @@ pub struct WatchArgs {
     /// Target format
     #[arg(short = 't', long = "to")]
     pub to: Option<String>,
+    /// Recurse into subdirectories
+    #[arg(short = 'r', long = "recursive")]
+    pub recursive: bool,
+    /// Output directory (defaults to alongside each input file)
+    #[arg(short = 'o', long = "output")]
+    pub output: Option<PathBuf>,
 }
 
 #[derive(Debug, Args)]
