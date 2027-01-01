@@ -1,0 +1,36 @@
+[build-system]
+requires = ["maturin>=1.7,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "smelt-doc"
+dynamic = ["version"]
+description = "Melt any document into any other: single-binary Rust document converter CLI, TUI, and local studio"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.8"
+authors = [{ name = "mhdztr", email = "zakkithoriq@gmail.com" }]
+keywords = ["document", "converter", "markdown", "html", "pdf", "docx", "odt", "epub", "cli", "tui"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Rust",
+    "Topic :: Text Processing",
+    "Topic :: Utilities",
+]
+
+[project.urls]
+Homepage = "https://github.com/mhdztr/smelt"
+Repository = "https://github.com/mhdztr/smelt"
+Issues = "https://github.com/mhdztr/smelt/issues"
+
+[tool.maturin]
+bindings = "bin"
+manifest-path = "crates/smelt-cli/Cargo.toml"
+strip = true
