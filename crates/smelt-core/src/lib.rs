@@ -52,6 +52,10 @@ pub fn reader_for(fmt: Format) -> Option<&'static dyn Reader> {
         Format::Xlsx => Some(&formats::xlsx::XlsxReader),
         #[cfg(feature = "ods")]
         Format::Ods => Some(&formats::ods::OdsReader),
+        #[cfg(feature = "pptx")]
+        Format::Pptx => Some(&formats::pptx::PptxReader),
+        #[cfg(feature = "odp")]
+        Format::Odp => Some(&formats::odp::OdpReader),
         #[cfg(feature = "epub")]
         Format::Epub => Some(&formats::epub::EpubReader),
         #[cfg(feature = "pdf")]
@@ -80,6 +84,10 @@ pub fn writer_for(fmt: Format) -> Option<&'static dyn Writer> {
         Format::Xlsx => Some(&formats::xlsx::XlsxWriter),
         #[cfg(feature = "ods")]
         Format::Ods => Some(&formats::ods::OdsWriter),
+        #[cfg(feature = "pptx")]
+        Format::Pptx => Some(&formats::pptx::PptxWriter),
+        #[cfg(feature = "odp")]
+        Format::Odp => Some(&formats::odp::OdpWriter),
         #[cfg(feature = "epub")]
         Format::Epub => Some(&formats::epub::EpubWriter),
         #[cfg(feature = "pdf")]
@@ -155,6 +163,16 @@ mod tests {
             assert!(reader_for(Format::Ods).is_some());
             assert!(writer_for(Format::Ods).is_some());
         }
+        #[cfg(feature = "pptx")]
+        {
+            assert!(reader_for(Format::Pptx).is_some());
+            assert!(writer_for(Format::Pptx).is_some());
+        }
+        #[cfg(feature = "odp")]
+        {
+            assert!(reader_for(Format::Odp).is_some());
+            assert!(writer_for(Format::Odp).is_some());
+        }
         for fmt in [
             #[cfg(not(feature = "docx"))]
             Format::Docx,
@@ -164,8 +182,10 @@ mod tests {
             Format::Xlsx,
             #[cfg(not(feature = "ods"))]
             Format::Ods,
-            Format::Odp,
+            #[cfg(not(feature = "pptx"))]
             Format::Pptx,
+            #[cfg(not(feature = "odp"))]
+            Format::Odp,
             Format::Mobi,
             Format::Unknown,
         ] {

@@ -8,7 +8,7 @@ repository.workspace = true
 
 [features]
 default = ["native-full"]
-native-full = ["markdown", "html", "text", "csv", "tsv", "epub", "pdf", "docx", "odt", "xlsx", "ods", "rayon"]
+native-full = ["markdown", "html", "text", "csv", "tsv", "epub", "pdf", "docx", "odt", "xlsx", "ods", "pptx", "odp", "rayon"]
 # wasm-safe subset: pure-Rust text/table formats with no C deps or rayon.
 wasm = ["markdown", "html", "text", "csv", "tsv"]
 markdown = ["dep:comrak"]
@@ -20,6 +20,8 @@ docx = ["dep:zip"]
 odt = ["dep:zip"]
 xlsx = ["dep:zip"]
 ods = ["dep:zip"]
+pptx = ["dep:zip"]
+odp = ["dep:zip"]
 epub = ["dep:zip"]
 pdf = ["dep:lopdf"]
 rayon = ["dep:rayon"]

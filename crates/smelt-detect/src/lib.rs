@@ -130,6 +130,8 @@ impl Format {
                 | Format::Odt
                 | Format::Xlsx
                 | Format::Ods
+                | Format::Pptx
+                | Format::Odp
                 | Format::Epub
                 | Format::Pdf
                 | Format::Rtf
@@ -151,6 +153,8 @@ impl Format {
                 | Format::Odt
                 | Format::Xlsx
                 | Format::Ods
+                | Format::Pptx
+                | Format::Odp
                 | Format::Epub
                 | Format::Pdf
                 | Format::Rtf

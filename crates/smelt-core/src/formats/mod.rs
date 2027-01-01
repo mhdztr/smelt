@@ -19,6 +19,10 @@ pub mod markdown;
 pub mod odt;
 #[cfg(feature = "ods")]
 pub mod ods;
+#[cfg(feature = "odp")]
+pub mod odp;
+#[cfg(feature = "pptx")]
+pub mod pptx;
 #[cfg(feature = "xlsx")]
 pub mod xlsx;
 #[cfg(feature = "pdf")]
