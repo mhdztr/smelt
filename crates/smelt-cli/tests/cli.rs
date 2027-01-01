@@ -1370,11 +1370,22 @@ fn ui_server_serves_html_and_converts() {
     }
     assert!(connected, "failed to connect to local smelt ui server");
 
-    // Test POST /api/convert
-    let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connected for convert");
-    let body = "# Test Header\n";
+    // Test GET /api/formats includes all 10 native formats
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connected for formats");
+    let req = "GET /api/formats HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n";
+    stream.write_all(req.as_bytes()).unwrap();
+    let mut response = String::new();
+    stream.read_to_string(&mut response).unwrap();
+    assert!(response.contains("HTTP/1.1 200 OK"));
+    for fmt in ["md", "html", "txt", "csv", "tsv", "docx", "odt", "epub", "pdf", "rtf"] {
+        assert!(response.contains(&format!("\"{fmt}\"")), "missing {fmt}: {response}");
+    }
+
+    // Test POST /api/detect with X-Filename header
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connected for detect");
+    let body = "a,b\n1,2\n";
     let req = format!(
-        "POST /api/convert?to=html HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+        "POST /api/detect HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Filename: table.csv\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
         body.len(),
         body
     );
@@ -1382,6 +1393,22 @@ fn ui_server_serves_html_and_converts() {
     let mut response = String::new();
     stream.read_to_string(&mut response).unwrap();
     assert!(response.contains("HTTP/1.1 200 OK"));
+    assert!(response.contains("\"format\":\"csv\""), "detect resp: {response}");
+
+    // Test POST /api/convert
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connected for convert");
+    let body = "# Test Header\n";
+    let req = format!(
+        "POST /api/convert?to=html HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Filename: note.md\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+        body.len(),
+        body
+    );
+    stream.write_all(req.as_bytes()).unwrap();
+    let mut response = String::new();
+    stream.read_to_string(&mut response).unwrap();
+    assert!(response.contains("HTTP/1.1 200 OK"));
+    assert!(response.contains("X-Fidelity-Pct:"));
+    assert!(response.contains("X-Elapsed-Ms:"));
     assert!(response.contains("<h1>Test Header</h1>"));
 
     // Cleanup child
