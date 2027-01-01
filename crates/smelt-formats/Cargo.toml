@@ -6,7 +6,6 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-smelt-detect = { path = "../smelt-detect" }
 thiserror = "2"
 tempfile = "3"
 which = "7"

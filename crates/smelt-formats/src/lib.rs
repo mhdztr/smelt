@@ -42,7 +42,7 @@ mod tests {
 
     #[test]
     fn soffice_pool_lifecycle() {
-        let pool = SofficePool::new();
+        let pool = SofficePool::with_workers(2);
         assert_eq!(pool.queue_depth(), 0);
         pool.start(2).expect("start succeeds");
         pool.enqueue_request();

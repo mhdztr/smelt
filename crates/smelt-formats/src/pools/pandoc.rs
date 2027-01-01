@@ -20,6 +20,7 @@ impl PandocPool {
     }
 
     pub fn convert(&self, input: &[u8], from_ext: &str, to_ext: &str) -> PoolResult<Vec<u8>> {
+        // shortcut: pandoc has no persistent RPC daemon, so conversions run as bounded one-shot subprocesses.
         if !check_pandoc_preconditions() {
             return Err(PoolError::Message("pandoc not found on PATH".to_string()));
         }

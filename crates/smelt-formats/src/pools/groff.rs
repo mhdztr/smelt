@@ -20,6 +20,7 @@ impl GroffPool {
     }
 
     pub fn convert(&self, input: &[u8], _from_ext: &str, to_ext: &str) -> PoolResult<Vec<u8>> {
+        // shortcut: groff has no persistent RPC daemon, so conversions run as bounded one-shot subprocesses.
         if !check_groff_preconditions() {
             return Err(PoolError::Message("groff not found on PATH".to_string()));
         }

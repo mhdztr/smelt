@@ -14,6 +14,14 @@ use smelt_detect::{detect, detect_path};
 use smelt_formats::SofficePool;
 use smelt_formats::pool::EnginePool;
 
+use std::sync::OnceLock;
+
+/// Shared lazily-initialized LibreOffice worker pool reused across batch runs.
+fn shared_soffice_pool() -> &'static SofficePool {
+    static POOL: OnceLock<SofficePool> = OnceLock::new();
+    POOL.get_or_init(SofficePool::new)
+}
+
 fn is_soffice_format(fmt: Format) -> bool {
     matches!(
         fmt,
@@ -234,7 +242,7 @@ fn run_file(args: &ConvertArgs, theme: &Theme, input: &Path) -> Result<(), Smelt
         })?;
         (doc, out)
     } else if is_soffice_format(source) && writer_for(target).is_some() {
-        let pool = SofficePool::new();
+        let pool = shared_soffice_pool();
         match pool.health() {
             Ok(h) if !h.ok => {
                 let msg = h
@@ -283,7 +291,7 @@ fn run_file(args: &ConvertArgs, theme: &Theme, input: &Path) -> Result<(), Smelt
         })?;
         (doc, out)
     } else if reader_for(source).is_some() && is_soffice_format(target) {
-        let pool = SofficePool::new();
+        let pool = shared_soffice_pool();
         match pool.health() {
             Ok(h) if !h.ok => {
                 let msg = h
@@ -344,7 +352,7 @@ fn run_file(args: &ConvertArgs, theme: &Theme, input: &Path) -> Result<(), Smelt
             (doc, out)
         }
     } else if is_soffice_format(source) && is_soffice_format(target) {
-        let pool = SofficePool::new();
+        let pool = shared_soffice_pool();
         match pool.health() {
             Ok(h) if !h.ok => {
                 let msg = h
@@ -457,7 +465,7 @@ fn run_file(args: &ConvertArgs, theme: &Theme, input: &Path) -> Result<(), Smelt
     } else {
         let doc = read_document(source, &bytes).map_err(|e| {
             let msg = if e.is_unsupported() && is_soffice_format(source) {
-                let pool = SofficePool::new();
+                let pool = shared_soffice_pool();
                 if let Ok(h) = pool.health() {
                     if !h.ok {
                         h.message.unwrap_or_else(|| {
@@ -487,7 +495,7 @@ fn run_file(args: &ConvertArgs, theme: &Theme, input: &Path) -> Result<(), Smelt
         })?;
         let out = target_writer(target)?.write(&doc, target).map_err(|e| {
             let msg = if e.is_unsupported() && is_soffice_format(target) {
-                let pool = SofficePool::new();
+                let pool = shared_soffice_pool();
                 if let Ok(h) = pool.health() {
                     if !h.ok {
                         h.message.unwrap_or_else(|| {

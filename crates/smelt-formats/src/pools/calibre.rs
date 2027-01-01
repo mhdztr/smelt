@@ -21,6 +21,7 @@ impl CalibrePool {
     }
 
     pub fn convert(&self, input: &[u8], from_ext: &str, to_ext: &str) -> PoolResult<Vec<u8>> {
+        // shortcut: ebook-convert has no persistent RPC daemon, so conversions run as bounded one-shot subprocesses.
         if !check_calibre_preconditions() {
             return Err(PoolError::Message(
                 "ebook-convert not found on PATH".to_string(),
