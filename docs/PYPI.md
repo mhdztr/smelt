@@ -17,39 +17,51 @@ pip install smelt-doc
 
 ## One-time PyPI Trusted Publishing (OIDC) setup
 
-1. Create a PyPI account at https://pypi.org/account/register/ (and optionally
-   a TestPyPI account at https://test.pypi.org/account/register/).
-2. Under **Your account -> Publishing -> Add a new pending publisher**, enter:
+1. Sign in at https://pypi.org/manage/account/publishing/ (or TestPyPI at
+   https://test.pypi.org/manage/account/publishing/).
+2. Under **Add a new pending publisher**, enter:
    - PyPI Project Name: `smelt-doc`
    - Owner: `mhdztr`
    - Repository name: `smelt`
    - Workflow name: `release.yml`
    - Environment name: `pypi`
-3. In GitHub repository **Settings -> Environments**, create an environment
-   named `pypi` (optionally requiring manual approval before publishing).
+3. Confirm the GitHub repository environment `pypi` exists under
+   **Settings -> Environments** (optionally add a required reviewer).
 
-## Local wheel smoke test
+## Local wheel & sdist smoke test
 
 ```sh
-pip install maturin
-maturin build --release --out dist
-pip install --force-reinstall dist/smelt_doc-*.whl
-smelt --version
+uvx --from maturin maturin build --release --locked --out /tmp/smelt-dist
+uvx --from maturin maturin sdist --out /tmp/smelt-dist
+python3 -m venv /tmp/smelt-venv
+/tmp/smelt-venv/bin/pip install --no-deps /tmp/smelt-dist/smelt_doc-*.whl
+/tmp/smelt-venv/bin/smelt --version
 ```
 
 ## TestPyPI dry run
 
 ```sh
-maturin build --release --out dist
-twine upload --repository testpypi dist/smelt_doc-*
+uvx twine upload --repository testpypi /tmp/smelt-dist/smelt_doc-*
 ```
 
 ## Release flow
 
-1. Bump `version` in root `Cargo.toml` and update `Cargo.lock`.
-2. Commit and push a `vX.Y.Z` tag.
-3. `.github/workflows/release.yml` builds:
-   - Linux `x86_64` / `aarch64` glibc and static `musl` tarballs
-   - `smelt-wasm-web-pkg.tar.gz`
-   - PyPI wheels (Linux manylinux `x86_64`/`aarch64`, macOS `aarch64`, Windows `x64`, and `sdist`)
-4. `publish-pypi` uploads the wheels to PyPI via OIDC Trusted Publishing.
+1. Update `version` in root `Cargo.toml`, sync `Cargo.lock`
+   (`cargo metadata --format-version 1 > /dev/null`), and add a matching
+   `## [X.Y.Z] - YYYY-MM-DD` section to `CHANGELOG.md`.
+2. Commit and push `main`, then push an annotated `vX.Y.Z` tag
+   (`git tag -a vX.Y.Z -m "smelt vX.Y.Z" && git push origin vX.Y.Z`).
+   You can also trigger a dry run manually via **Actions -> Release -> Run workflow**.
+3. `.github/workflows/release.yml` runs:
+   - `preflight`: verifies tag matches `Cargo.toml`, `CHANGELOG.md` has the
+     section, and `Cargo.lock` is in sync.
+   - `build-linux`: builds `x86_64`/`aarch64` glibc and static `musl` tarballs.
+   - `build-wasm`: builds `smelt-wasm-web-pkg.tar.gz`.
+   - `publish-release`: generates and checks `checksums.sha256` and publishes
+     the GitHub Release with notes extracted from `CHANGELOG.md`.
+   - `build-pypi-wheels`: builds Linux (`manylinux` x86_64/aarch64 +
+     `musllinux_1_2` x86_64), macOS (`aarch64`), and Windows (`x64`) wheels and
+     smoke-tests the native Linux wheels in a fresh venv.
+   - `build-pypi-sdist`: builds the source distribution tarball.
+   - `publish-pypi`: uploads wheels and sdist to PyPI via OIDC Trusted Publishing
+     with `skip-existing: true`.

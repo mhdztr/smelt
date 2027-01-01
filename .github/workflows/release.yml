@@ -4,30 +4,64 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build and smoke-test artifacts without publishing"
+        type: boolean
+        default: true
 
 permissions:
-  contents: write
-  id-token: write
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
+  preflight:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tag matches Cargo.toml version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          ver="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
+          echo "tag=$tag manifest=$ver"
+          test -n "$ver" && test "$tag" = "$ver"
+      - name: CHANGELOG.md has a section for this tag
+        run: grep -qE "^## \[${GITHUB_REF_NAME#v}\]( - [0-9]{4}-[0-9]{2}-[0-9]{2})?$" CHANGELOG.md
+      - name: Cargo.lock is committed and in sync
+        run: |
+          git ls-files --error-unmatch Cargo.lock
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo metadata --locked --format-version 1 > /dev/null
+
   build-linux:
+    needs: [preflight]
+    if: always() && (needs.preflight.result == 'success' || github.event_name == 'workflow_dispatch')
     strategy:
       fail-fast: false
       matrix:
         include:
           - target: x86_64-unknown-linux-gnu
-            os: ubuntu-latest
+            os: ubuntu-24.04
             use_cross: false
           - target: aarch64-unknown-linux-gnu
-            os: ubuntu-latest
+            os: ubuntu-24.04
             use_cross: true
           - target: x86_64-unknown-linux-musl
-            os: ubuntu-latest
+            os: ubuntu-24.04
             use_cross: true
           - target: aarch64-unknown-linux-musl
-            os: ubuntu-latest
+            os: ubuntu-24.04
             use_cross: true
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -41,9 +75,9 @@ jobs:
       - name: Build CLI
         run: |
           if [ "${{ matrix.use_cross }}" = "true" ]; then
-            cross build --release -p smelt-cli --target ${{ matrix.target }}
+            cross build --release --locked -p smelt-cli --target ${{ matrix.target }}
           else
-            cargo build --release -p smelt-cli --target ${{ matrix.target }}
+            cargo build --release --locked -p smelt-cli --target ${{ matrix.target }}
           fi
       - name: Smoke test version
         if: "!matrix.use_cross"
@@ -53,16 +87,20 @@ jobs:
           set -euo pipefail
           mkdir -p dist/pkg
           cp target/${{ matrix.target }}/release/smelt dist/pkg/smelt
-          cp LICENSE README.md dist/pkg/
-          tar -C dist/pkg -czf dist/smelt-${{ matrix.target }}.tar.gz smelt LICENSE README.md
+          cp LICENSE README.md CHANGELOG.md dist/pkg/
+          tar -C dist/pkg -czf dist/smelt-${{ matrix.target }}.tar.gz smelt LICENSE README.md CHANGELOG.md
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: smelt-${{ matrix.target }}
           path: dist/smelt-${{ matrix.target }}.tar.gz
+          if-no-files-found: error
 
   build-wasm:
-    runs-on: ubuntu-latest
+    needs: [preflight]
+    if: always() && (needs.preflight.result == 'success' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -86,55 +124,99 @@ jobs:
         with:
           name: smelt-wasm-web-pkg
           path: dist/smelt-wasm-web-pkg.tar.gz
+          if-no-files-found: error
 
   publish-release:
-    needs: [build-linux, build-wasm]
-    runs-on: ubuntu-latest
+    needs: [preflight, build-linux, build-wasm]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
     steps:
+      - uses: actions/checkout@v4
       - name: Download artifacts
         uses: actions/download-artifact@v4
         with:
+          pattern: smelt-*
           path: dist
           merge-multiple: true
+      - name: Generate checksums and release notes
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum ./*.tar.gz > checksums.sha256 && sha256sum -c checksums.sha256)
+          tag="${GITHUB_REF_NAME#v}"
+          awk -v tag="$tag" '
+            $0 == "## [" tag "]" || index($0, "## [" tag "] - ") == 1 { found=1; next }
+            /^## / { found=0 }
+            found
+          ' CHANGELOG.md > notes.md
+          test -s notes.md
       - name: Create GitHub release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: dist/*.tar.gz
-          generate_release_notes: true
-          draft: false
-          prerelease: false
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file notes.md \
+            dist/*
 
   build-pypi-wheels:
+    needs: [preflight]
+    if: always() && (needs.preflight.result == 'success' || github.event_name == 'workflow_dispatch')
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             target: x86_64
-            args: --release --out dist --compatibility manylinux2014
-          - os: ubuntu-latest
+            manylinux: auto
+            smoke: true
+          - os: ubuntu-24.04
+            target: x86_64
+            manylinux: musllinux_1_2
+            smoke: false
+          - os: ubuntu-24.04-arm
             target: aarch64
-            args: --release --out dist --compatibility manylinux2014
+            manylinux: auto
+            smoke: true
           - os: macos-14
             target: aarch64
-            args: --release --out dist
+            manylinux: ""
+            smoke: false
           - os: windows-latest
             target: x64
-            args: --release --out dist
+            manylinux: ""
+            smoke: false
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: PyO3/maturin-action@v1
+      - name: Build Python wheel (${{ matrix.os }} / ${{ matrix.target }})
+        uses: PyO3/maturin-action@v1
         with:
           target: ${{ matrix.target }}
-          args: ${{ matrix.args }}
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --locked --out dist
+      - name: Smoke-test built wheel
+        if: matrix.smoke
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/smelt-wheel-test
+          /tmp/smelt-wheel-test/bin/pip install --no-deps dist/*.whl
+          /tmp/smelt-wheel-test/bin/smelt --version
+          rm -rf /tmp/smelt-wheel-test
       - uses: actions/upload-artifact@v4
         with:
-          name: pypi-wheels-${{ matrix.os }}-${{ matrix.target }}
+          name: pypi-wheels-${{ matrix.os }}-${{ matrix.target }}-${{ matrix.manylinux || 'native' }}
           path: dist/*
+          if-no-files-found: error
 
   build-pypi-sdist:
-    runs-on: ubuntu-latest
+    needs: [preflight]
+    if: always() && (needs.preflight.result == 'success' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: PyO3/maturin-action@v1
@@ -145,11 +227,16 @@ jobs:
         with:
           name: pypi-sdist
           path: dist/*
+          if-no-files-found: error
 
   publish-pypi:
-    needs: [build-pypi-wheels, build-pypi-sdist]
-    runs-on: ubuntu-latest
-    environment: pypi
+    needs: [preflight, build-pypi-wheels, build-pypi-sdist, publish-release]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !github.event.repository.fork
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/p/smelt-doc
     permissions:
       id-token: write
     steps:
@@ -158,6 +245,8 @@ jobs:
           pattern: pypi-*
           path: dist
           merge-multiple: true
-      - uses: pypa/gh-action-pypi-publish@release/v1
+      - name: Publish to PyPI via Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: dist/
+          skip-existing: true
