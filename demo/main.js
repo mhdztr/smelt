@@ -5,11 +5,17 @@ const QUIPS_BY_FMT = {
   html: 'fresh web markup.',
   csv: 'tidy grid.',
   tsv: 'neat tab columns.',
+  json: 'clean structured data.',
   rtf: 'classic rich text.',
+  tex: 'sharp typesetting.',
+  man: 'classic manual page.',
+  org: 'tidy org outline.',
+  rst: 'structured prose.',
+  adoc: 'crisp asciidoc.',
   txt: 'plain and honest.'
 };
 
-const TEXT_FMTS = new Set(['html', 'md', 'txt', 'csv', 'tsv', 'rtf']);
+const TEXT_FMTS = new Set(['html', 'md', 'txt', 'csv', 'tsv', 'rtf', 'json', 'tex', 'man', 'org', 'rst', 'adoc']);
 
 const root = document.documentElement;
 const themeBtn = document.getElementById('theme-toggle');
@@ -395,7 +401,7 @@ async function boot() {
     await init();
     wasmReady = true;
     const exts = JSON.parse(supported_formats());
-    const ordered = ['html', 'md', 'rtf', 'txt', 'csv', 'tsv'];
+    const ordered = ['html', 'md', 'rtf', 'txt', 'csv', 'tsv', 'json', 'tex', 'man', 'org', 'rst', 'adoc'];
     const list = ordered.filter((f) => exts.includes(f)).concat(exts.filter((f) => !ordered.includes(f)));
     if (!list.includes(targetFmt) && list.length) targetFmt = list[0];
     buildFormatTiles(list);

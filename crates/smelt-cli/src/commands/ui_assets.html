@@ -814,14 +814,24 @@
       pdf: 'chunky pdf ready.',
       docx: 'polished office doc.',
       odt: 'clean open doc.',
+      xlsx: 'crunchy spreadsheet.',
+      ods: 'open spreadsheet.',
+      pptx: 'slide deck ready.',
+      odp: 'open slides.',
       epub: 'cozy little book.',
       csv: 'tidy grid.',
       tsv: 'neat tab columns.',
+      json: 'clean structured data.',
       rtf: 'classic rich text.',
+      tex: 'sharp typesetting.',
+      man: 'classic manual page.',
+      org: 'tidy org outline.',
+      rst: 'structured prose.',
+      adoc: 'crisp asciidoc.',
       txt: 'plain and honest.'
     };
 
-    const TEXT_FMTS = new Set(['html', 'md', 'txt', 'csv', 'tsv', 'rtf']);
+    const TEXT_FMTS = new Set(['html', 'md', 'txt', 'csv', 'tsv', 'rtf', 'json', 'tex', 'man', 'org', 'rst', 'adoc']);
 
     const root = document.documentElement;
     const themeBtn = document.getElementById('theme-toggle');
@@ -959,12 +969,12 @@
     fetch('/api/formats')
       .then((r) => r.json())
       .then((exts) => {
-        const ordered = ['html', 'pdf', 'docx', 'odt', 'epub', 'rtf', 'md', 'txt', 'csv', 'tsv'];
+        const ordered = ['html', 'pdf', 'docx', 'odt', 'xlsx', 'ods', 'pptx', 'odp', 'epub', 'rtf', 'md', 'txt', 'csv', 'tsv', 'json', 'tex', 'man', 'org', 'rst', 'adoc'];
         const list = ordered.filter((f) => exts.includes(f)).concat(exts.filter((f) => !ordered.includes(f)));
         if (!list.includes(targetFmt) && list.length) targetFmt = list[0];
         buildFormatTiles(list);
       })
-      .catch(() => buildFormatTiles(['html', 'pdf', 'docx', 'odt', 'epub', 'rtf', 'md', 'txt', 'csv', 'tsv']));
+      .catch(() => buildFormatTiles(['html', 'pdf', 'docx', 'odt', 'xlsx', 'ods', 'pptx', 'odp', 'epub', 'rtf', 'md', 'txt', 'csv', 'tsv', 'json', 'tex', 'man', 'org', 'rst', 'adoc']));
 
     function hideError() { errorBanner.classList.add('hidden'); }
     function showError(msg) {

@@ -1382,7 +1382,8 @@ fn ui_server_serves_html_and_converts() {
     stream.read_to_string(&mut response).unwrap();
     assert!(response.contains("HTTP/1.1 200 OK"));
     for fmt in [
-        "md", "html", "txt", "csv", "tsv", "docx", "odt", "epub", "pdf", "rtf",
+        "md", "html", "txt", "csv", "tsv", "json", "docx", "odt", "xlsx", "ods", "pptx", "odp",
+        "epub", "pdf", "rtf", "tex", "man", "org", "rst", "adoc",
     ] {
         assert!(
             response.contains(&format!("\"{fmt}\"")),

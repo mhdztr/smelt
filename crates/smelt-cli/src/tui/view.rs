@@ -275,11 +275,26 @@ fn draw_idle_list(frame: &mut Frame, app: &mut App, area: Rect) {
 
         let mut fx = target_x + g.arrow_heavy.chars().count() as u16 + 2;
         if wide_formats {
-            for (fi, &fmt) in TARGET_FORMATS.iter().enumerate() {
+            // Centered sliding window keeps the rail minimalist across all 20 formats.
+            let n = TARGET_FORMATS.len();
+            let start = app.target_idx.saturating_sub(2);
+            let mut end = (start + 6).min(n);
+            let start = end.saturating_sub(6);
+            if start > 0 && fx + 2 <= area.right() {
+                let sym = if pal.unicode { "‹" } else { "<" };
+                frame.render_widget(
+                    Paragraph::new(Span::styled(sym, pal.dim())),
+                    Rect::new(fx, row_y, 1, 1),
+                );
+                fx += 2;
+            }
+            for (fi, &fmt) in TARGET_FORMATS[start..end].iter().enumerate() {
+                let real_idx = start + fi;
                 if fx >= area.right() {
+                    end = real_idx;
                     break;
                 }
-                let is_target = fi == app.target_idx;
+                let is_target = real_idx == app.target_idx;
                 let text = if is_target {
                     format!(" {} ", art::tracked_upper(fmt.ext()))
                 } else {
@@ -287,6 +302,7 @@ fn draw_idle_list(frame: &mut Frame, app: &mut App, area: Rect) {
                 };
                 let w = text.chars().count() as u16;
                 if fx + w > area.right() {
+                    end = real_idx;
                     break;
                 }
                 let pill_rect = Rect::new(fx, row_y, w, 1);
@@ -296,8 +312,15 @@ fn draw_idle_list(frame: &mut Frame, app: &mut App, area: Rect) {
                     pal.dim()
                 };
                 frame.render_widget(Paragraph::new(Span::styled(text, style)), pill_rect);
-                app.hit_map.formats.push((fi, pill_rect));
+                app.hit_map.formats.push((real_idx, pill_rect));
                 fx += w + 2;
+            }
+            if end < n && fx < area.right() {
+                let sym = if pal.unicode { "›" } else { ">" };
+                frame.render_widget(
+                    Paragraph::new(Span::styled(sym, pal.dim())),
+                    Rect::new(fx, row_y, 1, 1),
+                );
             }
         } else {
             let fmt = app.target_format();

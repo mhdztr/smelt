@@ -19,16 +19,27 @@ use crate::tui::motion::CrucibleMotion;
 use crate::tui::theme::Palette;
 
 /// Canonical target formats displayed along the minimalist rail.
-pub const TARGET_FORMATS: [Format; 9] = [
+pub const TARGET_FORMATS: [Format; 20] = [
     Format::Html,
     Format::Pdf,
     Format::Docx,
     Format::Odt,
+    Format::Xlsx,
+    Format::Ods,
+    Format::Pptx,
+    Format::Odp,
     Format::Epub,
     Format::Rtf,
+    Format::Markdown,
     Format::Text,
     Format::Csv,
     Format::Tsv,
+    Format::Json,
+    Format::Latex,
+    Format::Man,
+    Format::Org,
+    Format::Rst,
+    Format::AsciiDoc,
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -592,9 +603,17 @@ impl App {
                     Format::Html => "web html",
                     Format::Pdf => "dense pdf",
                     Format::Docx | Format::Odt => "polished doc",
+                    Format::Xlsx | Format::Ods => "crunchy sheet",
+                    Format::Pptx | Format::Odp => "slide deck",
                     Format::Epub => "cozy book",
                     Format::Csv | Format::Tsv => "tidy grid",
+                    Format::Json => "clean data",
                     Format::Rtf => "classic rtf",
+                    Format::Latex => "sharp tex",
+                    Format::Man => "man page",
+                    Format::Org => "org outline",
+                    Format::Rst => "rst prose",
+                    Format::AsciiDoc => "crisp adoc",
                     Format::Text => "plain text",
                     _ => "mystery ore",
                 };

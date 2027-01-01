@@ -18,21 +18,29 @@ use crate::cli::UiArgs;
 
 const HTML_CONTENT: &str = include_str!("ui_assets.html");
 
-const ALL_FORMATS: [Format; 14] = [
+const ALL_FORMATS: [Format; 22] = [
     Format::Markdown,
     Format::Html,
     Format::Text,
     Format::Csv,
     Format::Tsv,
+    Format::Json,
     Format::Docx,
     Format::Odt,
+    Format::Xlsx,
+    Format::Ods,
+    Format::Pptx,
+    Format::Odp,
     Format::Epub,
     Format::Pdf,
     Format::Rtf,
     Format::Latex,
+    Format::Man,
+    Format::Org,
+    Format::Rst,
+    Format::AsciiDoc,
     Format::Mobi,
     Format::Azw,
-    Format::Man,
 ];
 
 /// Background handle used by the TUI `web [w]` toggle to start/stop the
@@ -423,10 +431,18 @@ fn perform_conversion(
         Format::Text => "text/plain; charset=utf-8",
         Format::Csv => "text/csv; charset=utf-8",
         Format::Tsv => "text/tab-separated-values; charset=utf-8",
+        Format::Json => "application/json; charset=utf-8",
+        Format::Latex => "application/x-latex; charset=utf-8",
+        Format::Man => "text/troff; charset=utf-8",
+        Format::Org | Format::Rst | Format::AsciiDoc => "text/plain; charset=utf-8",
         Format::Pdf => "application/pdf",
         Format::Epub => "application/epub+zip",
         Format::Docx => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         Format::Odt => "application/vnd.oasis.opendocument.text",
+        Format::Xlsx => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        Format::Ods => "application/vnd.oasis.opendocument.spreadsheet",
+        Format::Pptx => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        Format::Odp => "application/vnd.oasis.opendocument.presentation",
         Format::Rtf => "application/rtf",
         _ => "application/octet-stream",
     };
