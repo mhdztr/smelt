@@ -70,18 +70,18 @@ impl EnginePool for PandocPool {
     }
 
     fn health(&self) -> PoolResult<PoolHealth> {
-        let which = std::process::Command::new("which").arg("pandoc").output();
-        match which {
-            Ok(out) if out.status.success() => Ok(PoolHealth {
+        if check_pandoc_preconditions() {
+            Ok(PoolHealth {
                 ok: true,
                 workers: 1,
                 message: Some("ready".to_string()),
-            }),
-            _ => Ok(PoolHealth {
+            })
+        } else {
+            Ok(PoolHealth {
                 ok: false,
                 workers: 0,
                 message: Some("binary not found on PATH".to_string()),
-            }),
+            })
         }
     }
 
@@ -89,6 +89,5 @@ impl EnginePool for PandocPool {
 }
 
 pub fn check_pandoc_preconditions() -> bool {
-    let out = std::process::Command::new("which").arg("pandoc").output();
-    matches!(out, Ok(o) if o.status.success())
+    which::which("pandoc").is_ok()
 }

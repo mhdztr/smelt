@@ -81,13 +81,5 @@ impl EnginePool for CalibrePool {
 }
 
 pub fn check_calibre_preconditions() -> bool {
-    if let Ok(out) = std::process::Command::new("which")
-        .arg("ebook-convert")
-        .output()
-        && out.status.success()
-    {
-        return true;
-    }
-    let out = std::process::Command::new("which").arg("calibre").output();
-    matches!(out, Ok(o) if o.status.success())
+    which::which("ebook-convert").is_ok() || which::which("calibre").is_ok()
 }

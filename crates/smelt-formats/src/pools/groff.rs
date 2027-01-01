@@ -62,18 +62,18 @@ impl EnginePool for GroffPool {
     }
 
     fn health(&self) -> PoolResult<PoolHealth> {
-        let which = std::process::Command::new("which").arg("groff").output();
-        match which {
-            Ok(out) if out.status.success() => Ok(PoolHealth {
+        if check_groff_preconditions() {
+            Ok(PoolHealth {
                 ok: true,
                 workers: 1,
                 message: Some("ready".to_string()),
-            }),
-            _ => Ok(PoolHealth {
+            })
+        } else {
+            Ok(PoolHealth {
                 ok: false,
                 workers: 0,
                 message: Some("binary not found on PATH".to_string()),
-            }),
+            })
         }
     }
 
@@ -81,6 +81,5 @@ impl EnginePool for GroffPool {
 }
 
 pub fn check_groff_preconditions() -> bool {
-    let out = std::process::Command::new("which").arg("groff").output();
-    matches!(out, Ok(o) if o.status.success())
+    which::which("groff").is_ok()
 }
