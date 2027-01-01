@@ -11,10 +11,25 @@ color unconditionally.
    completions, help text. Not one. The rationale: output must be safe in
    every terminal, pipe, and AUR page, and emoji are noise in a tool whose
    job is precise text.
-2. The only sanctioned non-ASCII glyphs are `✓`, `✗`, `▪`, `»`, `─` and
-   box-drawing characters (`│ ┌ ┐ └ ┘ ├ ┤ ┬ ┴ ┼`). Non-unicode terminals get
-   the ASCII fallbacks below, auto-detected.
-3. Everything else is plain ASCII.
+2. **No em dashes (U+2014)**: use `-`, `--`, `:`, or `·`.
+3. The CLI sanctioned non-ASCII glyphs are `✓`, `✗`, `▪`, `»`, `─` and
+   box-drawing characters (`│ ┌ ┐ └ ┘ ├ ┤ ┬ ┴ ┼`). The interactive Crucible
+   TUI additionally uses geometric half-blocks (`█ ▀ ▄ ▌ ▐ ▗ ▟ ▙ ▖ ▝ ▜ ▛ ▓ ▒ ░`),
+   heavy/flow arrows (`┃ ━ ╸ ▶ ⟶ ↗ ⏎ ▸ ●`), and subtle mood glyphs (`° ~ ✦ ⠁ ⠂ ◠ ×`).
+   Non-unicode terminals and `SMELT_ASCII=1` automatically fall back to pure
+   7-bit ASCII.
+4. Everything else is plain ASCII.
+
+## Interactive TUI (`smelt` on TTY / `smelt tui`)
+
+- Minimalist floating centered stage: zero outer boxes, generous breathing room.
+- Sculpted complete 3-line `SMELT` wordmark painted in a copper -> amber -> gold
+  gradient alongside the living Crucible sprite (blinks, glances toward the
+  active target format, pours on melt, smiles on cast) and an italic mood line.
+- Live `web [w] ↗` toggle in the top-right starts/stops the local `127.0.0.1`
+  browser studio and flips to `● web :PORT [w] ↗`.
+- Respects `NO_COLOR`, `--color=never`, `SMELT_ASCII=1`, and
+  `SMELT_REDUCE_MOTION=1`.
 
 ## Ponytail engineering principles
 

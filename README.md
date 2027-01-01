@@ -30,17 +30,16 @@ reader or one writer, not N x M converters.
   per file), page-parallel PDF work, content-hash caching, parallel batches.
 - **Single self-contained binary**: external tools (LibreOffice, pandoc,
   calibre, tesseract, groff) are optional accelerators detected at runtime,
-  never requirements. No Python, no Node. Release Linux binaries are
-  dynamically linked against glibc (libc, libm, libgcc_s); fully static musl
-  artifacts are not a 2.0.0 ship claim.
-- **CLI-first, zero domain hassle**: Designed purely as a fast local CLI.
-  No remote web servers, no public cloud endpoints, and no domain names to manage.
-  For users needing a graphical interface, the CLI provides an optional local
-  GUI (`smelt ui`) bound strictly to `localhost` (`127.0.0.1`) in the browser.
+  never requirements. No Python, no Node. Static `musl` release targets are
+  configured alongside glibc targets in `.github/workflows/release.yml`.
+- **CLI, minimalist TUI, and local browser studio**: zero remote servers and
+  zero domain names. Run bare `smelt` on a TTY (or `smelt tui`) for the
+  minimalist Crucible TUI with a live `web [w]` toggle, or run `smelt ui`
+  for the offline Warm Studio Paper / Cast Iron browser client on
+  `127.0.0.1`.
 - **Browser bindings**: `smelt-wasm` exposes core conversion in the browser
-  for a wasm-safe format subset (md/html/txt/csv/tsv). The included demo is a
-  static client-side page -- not a backend conversion server and not a CLI
-  replacement.
+  for the pure-Rust subset (md/html/txt/csv/tsv/rtf). The included `demo/`
+  page shares the exact same Crucible studio UI with `smelt ui`.
 - **Ponytail engineering philosophy**: All contributions and AI sessions follow
   the Ponytail methodology (`.agent/skills/cleancode-ponytail/ponytail`):
   the smallest working change, strict YAGNI, standard library first, no code bloat,
@@ -96,7 +95,7 @@ python3 -m http.server --directory demo 8000
 # Open http://localhost:8000
 ```
 
-v1 wasm formats: Markdown, HTML, plain text, CSV, TSV. Unsupported formats
+v1 wasm formats: Markdown, HTML, plain text, CSV, TSV, RTF. Unsupported formats
 return actionable errors.
 
 ## Quickstart

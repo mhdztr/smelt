@@ -75,6 +75,8 @@ inputs use a directory (batch mode).
 | `-t`, `--to <FMT>` | target format name (`md`, `html`, `txt`, `csv`, `tsv`, ...). Required for stdin and directory input |
 | `-o`, `--output <PATH>` | output file, or directory in batch mode; `-` for stdout |
 | `-r`, `--recursive` | recurse into subdirectories when converting a directory (mirrors relative structure) |
+| `--fidelity` | print a one-line structural IDM fidelity summary after converting |
+| `--filter <SCRIPT>` | run a Lua IDM filter script defining `filter(doc)` (lazily initialized) |
 | `-q`, `--quiet` | suppress progress, per-file success lines, and the summary box; errors still print |
 | `-v`, `--verbose` | extra detail (detection evidence per file in batch mode) |
 | `--color <WHEN>` | see global options |
@@ -271,8 +273,11 @@ version detail are dimmed:
 ✓ soffice       /usr/bin/soffice (<version banner>)
 ✓ tesseract     /usr/bin/tesseract (<version banner>)
 ✗ pandoc        not found (optional)
+✗ ebook-convert not found (optional)
+✗ groff         not found (optional)
+✓ soffice-pool  4 workers ready
 
-smelt M0 uses no external engines; these are reported for future milestones.
+native converters require no external engines; optional tools accelerate legacy formats.
 ```
 
 A `✓` row whose probe failed or timed out prints the bare path with no
@@ -291,20 +296,16 @@ smelt completions <SHELL>
 completion script to stdout (pipe into the shell's completion dir, e.g.
 `smelt completions bash > /etc/bash_completion.d/smelt`).
 
-## `smelt watch` (basic, M3/2.0.0)
+## `smelt watch`
 
 ```
-smelt watch [--to <FMT>] <DIR>
+smelt watch [-r|--recursive] [-o|--output <DIR>] --to <FMT> <DIR>
 ```
 
-Watches a directory and incrementally converts changed files. Basic behavior:
-polls approximately every 1.5 seconds, scans the directory's top level
-(non-recursive), skips dot-prefixed names and subdirectories, and converts
-files whose modification time changed since last seen. Requires `-t/--to`.
-Conversion uses the standard single-file convert path with defaults (`-o`
-inferred from the input path + target extension; quiet mode for the convert
-call). Errors are reported to stderr and watching continues. No stable exit
-code is specified for the long-running loop beyond startup/usage errors.
+Watches a directory using OS filesystem notifications (`notify`) with a 150 ms
+debounce window, ignores dot-files and files inside `-o`, and incrementally
+converts changed files to `--to`. Supports `-r/--recursive` and `-o/--output`
+(mirroring relative directory structure).
 
 ## `smelt diff` (semantic IDM diff)
 
@@ -318,30 +319,44 @@ Prints `identical` when documents have matching IDM structures, or details
 differences (metadata title/author changes, block additions `[+]`, and
 block removals `[-]` with summarized block type and content preview).
 
+## `smelt tui` (and bare `smelt` on a TTY)
+
+```
+smelt tui [DIR]
+```
+
+Launches the minimalist interactive Foundry TUI (also opened automatically by
+running bare `smelt` on an interactive terminal). Supports file browsing,
+multi-select batch conversion (`Space`), live preview (`p`), quick LCS diff
+(`d`), filter/command prompt (`/`), mouse clicks, `SMELT_ASCII=1`, `NO_COLOR`,
+`SMELT_REDUCE_MOTION=1`, and a live `web [w]` toggle that starts/stops the
+localhost Crucible web studio on `127.0.0.1`.
+
 ## `smelt ui` (localhost GUI)
 
 ```
 smelt ui [OPTIONS]
 ```
 
-Launches an offline, local graphical user interface on `127.0.0.1` and opens
-the default browser. Allows drag-and-drop conversion and preview across all
-supported core formats with zero external network access.
+Launches the offline Warm Studio Paper / Cast Iron Crucible browser client on
+`127.0.0.1` and opens the default browser. Exposes `/api/formats` (all 10
+native formats), `/api/detect` (`X-Filename` aware), and concurrent
+`/api/convert` returning `X-Fidelity-Pct` and `X-Elapsed-Ms` headers.
 
 | Flag | Meaning | Default |
 | --- | --- | --- |
 | `-p`, `--port <PORT>` | Port to bind to on `127.0.0.1` | `8000` |
 | `--no-open` | Do not automatically open the browser | `false` |
 
-## `smelt ocr` (basic, M3/2.0.0)
+## `smelt ocr`
 
 ```
 smelt ocr [-t <FMT>] [-o <OUTPUT>] <FILE>
 ```
 
-Requires `tesseract` on `PATH`. Runs `tesseract <file> stdout` to extract text from images or scanned documents. When `-t/--to` is provided, parses recognized text through the IDM and writes formatted output in the requested format (to `-o <OUTPUT>` if specified, or stdout). Fails with an actionable/unsupported-style error when `tesseract` is unavailable or the command fails. Not a static Tesseract FFI integration.
+Requires `tesseract` on `PATH`. Runs `tesseract <file> stdout` to extract text from images or scanned documents. When `-t pdf` is given on a PDF input, injects the recognized text as an invisible searchable PDF text layer (`3 Tr`) onto the original PDF via `lopdf`. For other target formats, parses recognized text through the IDM and writes the requested output.
 
-## `smelt man` (M4/2.0.0)
+## `smelt man`
 
 ```
 smelt man
@@ -350,18 +365,13 @@ smelt man
 Emits the roff man page generated from the clap command tree (`clap_mangen`)
 to stdout.
 
-## Planned commands (not implemented in 2.0.0)
-
-| Command | Milestone | Purpose |
-| --- | --- | --- |
-| `smelt watch` (recursive/watchman-grade) | future | richer watching semantics than basic polling |
-
 ## CLI-First and Localhost GUI Philosophy
 
-`smelt` is engineered purely as a local CLI tool with zero external server
+`smelt` is engineered purely as a local CLI/TUI tool with zero external server
 or remote domain overhead:
 - No remote web services or hosted web domains.
-- For users who cannot or prefer not to use the terminal, the planned `smelt ui`
-  command opens a local, offline browser GUI strictly on `http://127.0.0.1:<port>`.
-- Client-side execution powered by the WASM engine (`smelt-wasm`) or embedded assets;
+- For users who prefer the browser over the terminal, `smelt ui` (or pressing
+  `w` in the TUI) opens the offline Crucible browser studio strictly on
+  `http://127.0.0.1:<port>`.
+- Static browser conversion is also available via `smelt-wasm` in `demo/`;
   no external network requests or analytics.

@@ -19,11 +19,11 @@ tool invocation).
 | ODP | yes | yes | LibreOffice (optional) | M1 | OpenDocument presentation; detected in M0, converted via soffice |
 | PPTX | yes | yes | LibreOffice (optional) | M1 | slide-per-block; layout is lossy |
 | XLSX | yes | yes | LibreOffice (optional) | M1 | sheets become tables; multi-sheet is lossy |
-| PDF | yes | yes | native (core, `pdf` + `lopdf`) | M2+ (implemented in core) | not PDFium FFI; page processing can use rayon in native builds. Not in wasm subset; fidelity/layout is limited compared to full PDF engines |
-| Searchable PDF | planned | planned | -- | future | no PDFium text-layer injection shipped in 2.0.0 |
-| LaTeX | yes | yes | pandoc (optional) | M3 | via pandoc pool when pandoc is installed on PATH |
-| man / troff | yes | no | groff (optional) | M3 | via groff pool when groff is installed on PATH |
-| MOBI / AZW | yes | yes | calibre (optional) | M3 | via calibre (`ebook-convert`) pool when installed on PATH |
+| PDF | yes | yes | native (core, `lopdf`) | M2 | `lopdf` stream decompression, `BT`/`ET` + `Tj`/`TJ` + `ToUnicode` CMap decoding, page-parallel rayon extraction, metadata (`Title`/`Author`). Not in wasm subset |
+| Searchable PDF | yes | yes | `lopdf` + `tesseract` CLI (optional) | M2/M3 | invisible `3 Tr` text-layer injection via `smelt ocr <scan.pdf> -t pdf -o out.pdf` |
+| LaTeX | yes | yes | pandoc (optional) | M3 | detected via `\documentclass`/`\begin{document}` or `.tex`/`.latex`; routed to `PandocPool` |
+| man / troff | yes | no | groff (optional) | M3 | detected via `.TH `/`.`\"` or `.man`/`.roff`/`.1`-`.8`; routed to `GroffPool` |
+| MOBI / AZW | yes | yes | calibre (optional) | M3 | detected via `BOOKMOBI` magic at offset 60; routed to `CalibrePool` |
 | Images / scanned PDF (OCR) | basic | no | `tesseract` CLI (optional) | M3 (basic) | `smelt ocr` shells out to `tesseract <file> stdout`; not Tesseract/Leptonica static FFI |
 | RTF | yes | yes | native | M1 | native pure-Rust reader and writer |
 
@@ -33,11 +33,11 @@ Detection for listed formats ships via `smelt-detect` even before converters
 exist (so `smelt info` can identify them and conversion can fail with an
 actionable exit-3/unsupported message).
 
-**WASM subset (M5 / 2.0.0):** `smelt-wasm` supports Markdown, HTML, plain
-text, CSV, and TSV via `smelt-core`'s `wasm` feature set (pure Rust). EPUB,
-PDF, external engines, CLI command behavior, and pool orchestration are not
-available in the browser build. This subset runs strictly client-side and offline
-for the static demo and localhost GUI (`127.0.0.1`), with zero external server
+**WASM subset (M5 / 2.0.0+):** `smelt-wasm` supports Markdown, HTML, plain
+text, CSV, TSV, and RTF via `smelt-core`'s `wasm` feature set (pure Rust). EPUB,
+PDF, DOCX, ODT, external engines, CLI command behavior, and pool orchestration
+are not available in the browser build. This subset runs strictly client-side
+and offline in the unified Crucible studio (`demo/`), with zero external server
 or remote domain dependency.
 
 ## Detection rules (M0, implemented)

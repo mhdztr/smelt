@@ -4,10 +4,10 @@
 
 ## Read first
 
-1. [`AGENTS.md`](AGENTS.md) — session entry point, crate dependency rules, style rules.
-2. [`PLAN.md`](PLAN.md) — milestones and current ship state.
-3. [`ARCHITECTURE.md`](ARCHITECTURE.md) — IDM pipeline and crate graph.
-4. [`DESIGN.md`](DESIGN.md) — CLI UX spec.
+1. [`AGENTS.md`](AGENTS.md) - session entry point, crate dependency rules, style rules.
+2. [`PLAN.md`](PLAN.md) - milestones and current ship state.
+3. [`ARCHITECTURE.md`](ARCHITECTURE.md) - IDM pipeline and crate graph.
+4. [`DESIGN.md`](DESIGN.md) - CLI UX spec.
 5. The relevant skills under [`.agent/skills/`](.agent/skills/) before writing code.
 
 ## Ponytail methodology
@@ -22,9 +22,9 @@
 ## Crate boundaries
 
 1. `smelt-detect` is a leaf: zero dependencies, no crate-internal deps.
-2. `smelt-core` depends only on `smelt-detect` and parsing/serialization libraries — never on `smelt-cli` or `smelt-wasm`.
+2. `smelt-core` depends only on `smelt-detect` and parsing/serialization libraries - never on `smelt-cli` or `smelt-wasm`.
 3. `smelt-cli` is the only crate that prints to stdout/stderr, reads terminal env vars, or exits the process.
-4. `smelt-wasm` is browser bindings only — never `smelt-formats`, CLI, terminal code, or engine pools.
+4. `smelt-wasm` is browser bindings only - never `smelt-formats`, CLI, terminal code, or engine pools.
 5. Readers and writers live in `smelt-core`; `smelt-formats` is reserved for heavier engine adapters.
 
 ## Adding a reader or writer

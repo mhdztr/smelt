@@ -33,8 +33,11 @@ writers live in `smelt-core`; `smelt-core` never depends on `smelt-cli` or
 report format information without unnecessary coupling. `Format` is defined
 in `smelt-detect` and re-exported by `smelt-core`.
 
-`smelt-formats` is deferred for heavier engine adapters/FFI; native format
-implementations live in `smelt-core/src/formats/` and are feature-gated.
+`smelt-formats` hosts optional external-engine adapters (`SofficePool` with
+bounded worker threads and isolated per-worker `UserInstallation` profile dirs,
+plus `PandocPool`, `CalibrePool`, `GroffPool`, and `TesseractPool`). Native
+format implementations live in `smelt-core/src/formats/` and are feature-gated;
+structural roundtrip scoring lives in `smelt-core/src/fidelity.rs`.
 
 ## WASM bindings and Localhost GUI (M5)
 

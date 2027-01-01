@@ -122,9 +122,14 @@ are fully wired.
 - Acceptance: Lua filter example runs; `smelt man` emits roff; AUR packages
   build on a clean chroot.
 
-Status: `smelt man` emits roff via `clap_mangen` and config file support (`config.toml`)
-is implemented in `smelt-cli`. AUR PKGBUILDs are versioned for 2.0.0 with placeholder
-checksums pending release asset publication. Embedded Lua filters remain planned.
+Status: **M1-M5 engineering complete locally** (native PDF stream/CMap extraction,
+searchable PDF `3 Tr` text-layer injection, bounded `SofficePool` workers,
+event-driven `notify` `watch`, LCS `diff`, IDM `--fidelity`, lazy vendored
+`mlua` `--filter`, full TOML `config.toml`, static `musl` CI targets,
+minimalist Foundry TUI with live `web [w]` toggle, and unified Warm Studio
+Paper / Cast Iron Crucible browser client across `smelt ui` and `demo/`).
+AUR PKGBUILDs remain versioned for `2.0.0` with placeholder checksums pending
+release asset publication. Embedded Lua filters are now implemented.
 
 ### M5 -- ship (complete locally)
 
@@ -142,7 +147,7 @@ release artifacts -- no backend conversion server.
   `detect_format(...)`, `convert(...)`, and `convert_text(...)`. Applies CLI
   plain-text parity (detected Text read via Markdown reader). Unsupported
   formats and bad inputs return actionable JS errors; no panics on user input.
-  v1 wasm formats: md/html/txt/csv/tsv.
+  v1 wasm formats: md/html/txt/csv/tsv/rtf.
 - **Static demo and local UI**: `demo/index.html` + `demo/main.js` + `demo/README.md`.
   Client-side only; no backend conversion server. ES modules require static
   HTTP serving locally:
