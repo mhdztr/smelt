@@ -206,18 +206,18 @@ fn draw_idle_list(frame: &mut Frame, app: &mut App, area: Rect) {
     let arrow_x = area.x + name_col as u16 + 4;
     let wide_formats = area.width >= 58;
 
-    for (row_offset, &entry_idx) in visible
-        .iter()
-        .skip(app.scroll)
-        .take(max_rows)
-        .enumerate()
-    {
+    for (row_offset, &entry_idx) in visible.iter().skip(app.scroll).take(max_rows).enumerate() {
         let abs_pos = app.scroll + row_offset;
         let is_active = abs_pos == app.cursor;
         let entry = &app.entries[entry_idx];
         let is_selected = app.selected.contains(&entry.path);
         let row_y = area.y + row_offset as u16;
-        let row_rect = Rect::new(area.x, row_y, arrow_x.saturating_sub(area.x).min(area.width), 1);
+        let row_rect = Rect::new(
+            area.x,
+            row_y,
+            arrow_x.saturating_sub(area.x).min(area.width),
+            1,
+        );
         app.hit_map.rows.push((abs_pos, row_rect));
 
         let prefix = if is_active {
@@ -351,7 +351,10 @@ fn draw_melting_list(frame: &mut Frame, app: &App, area: Rect) {
         } else {
             let mut s = vec![
                 Span::styled(format!("{} ", g.rail), pal.amber_bold()),
-                Span::styled(format!("{:<22}", truncate_middle(&entry.name, 22)), pal.bright_bold()),
+                Span::styled(
+                    format!("{:<22}", truncate_middle(&entry.name, 22)),
+                    pal.bright_bold(),
+                ),
                 Span::raw("  "),
             ];
             s.extend(pal.gradient_spans(flow, true));
@@ -394,7 +397,10 @@ fn draw_done_list(frame: &mut Frame, app: &App, area: Rect) {
                 Span::raw("  "),
                 Span::styled(g.arrow_thin, pal.dim()),
                 Span::raw("  "),
-                Span::styled(format!("{:<20}", truncate_middle(&r.out_name, 20)), pal.body()),
+                Span::styled(
+                    format!("{:<20}", truncate_middle(&r.out_name, 20)),
+                    pal.body(),
+                ),
                 Span::styled(
                     format!(
                         "{:>7} {} {} ms{fid}",
@@ -473,23 +479,19 @@ fn draw_action_line(frame: &mut Frame, app: &mut App, area: Rect) {
                     format!("{}/  (Enter open, Backspace up)", entry.name)
                 } else {
                     let out = output_path_for(&entry.path, app.target_format());
-                    let out_name = out
-                        .file_name()
-                        .and_then(|s| s.to_str())
-                        .unwrap_or("out");
+                    let out_name = out.file_name().and_then(|s| s.to_str()).unwrap_or("out");
                     format!("{} {} {}", entry.name, g.arrow_to, out_name)
                 }
             } else {
                 "[/] cmd  [q] quit".to_string()
             };
 
-            let btn_label = if app.current_entry().is_some_and(|e| e.is_dir)
-                && app.selected.is_empty()
-            {
-                format!(" {} O P E N ", g.enter)
-            } else {
-                format!(" {} {} ", g.enter, art::tracked_upper("melt"))
-            };
+            let btn_label =
+                if app.current_entry().is_some_and(|e| e.is_dir) && app.selected.is_empty() {
+                    format!(" {} O P E N ", g.enter)
+                } else {
+                    format!(" {} {} ", g.enter, art::tracked_upper("melt"))
+                };
             let btn_w = btn_label.chars().count() as u16;
             let btn_x = area.right().saturating_sub(btn_w);
             let left_w = btn_x.saturating_sub(area.x + 1);

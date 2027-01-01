@@ -75,6 +75,9 @@ recursive = true
     fn parse_invalid_or_empty_falls_back_to_default() {
         assert_eq!(Config::parse_str("# comment only").color, None);
         assert_eq!(Config::parse_str("not = [valid toml").color, None);
-        assert_eq!(Config::parse_str("color = 'never'").color.as_deref(), Some("never"));
+        assert_eq!(
+            Config::parse_str("color = 'never'").color.as_deref(),
+            Some("never")
+        );
     }
 }

@@ -465,9 +465,15 @@ impl App {
         }
         let mut lines = Vec::new();
         if d1.meta != d2.meta {
-            lines.push(format!("~ title: {:?} -> {:?}", d1.meta.title, d2.meta.title));
+            lines.push(format!(
+                "~ title: {:?} -> {:?}",
+                d1.meta.title, d2.meta.title
+            ));
         }
-        for op in diff::diff_blocks(&d1.blocks, &d2.blocks).into_iter().take(6) {
+        for op in diff::diff_blocks(&d1.blocks, &d2.blocks)
+            .into_iter()
+            .take(6)
+        {
             match op {
                 diff::DiffOp::Remove(i, b) => {
                     lines.push(format!("- [{}] {}", i + 1, diff::summarize_block(b)));
@@ -740,7 +746,12 @@ fn build_preview(entry: &FileEntry, target: Format) -> Vec<String> {
     {
         if matches!(
             target,
-            Format::Html | Format::Markdown | Format::Text | Format::Csv | Format::Tsv | Format::Rtf
+            Format::Html
+                | Format::Markdown
+                | Format::Text
+                | Format::Csv
+                | Format::Tsv
+                | Format::Rtf
         ) {
             return String::from_utf8_lossy(&out)
                 .lines()

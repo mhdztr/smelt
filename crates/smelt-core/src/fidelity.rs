@@ -199,8 +199,11 @@ mod tests {
 
     #[test]
     fn identical_documents_score_100() {
-        let doc = read_document(Format::Markdown, b"# Hi\n\n**bold** [link](https://a.test)\n")
-            .expect("parse md");
+        let doc = read_document(
+            Format::Markdown,
+            b"# Hi\n\n**bold** [link](https://a.test)\n",
+        )
+        .expect("parse md");
         let rep = assess(&doc, &doc);
         assert_eq!(rep.score_pct, 100);
         assert!(rep.lost.is_empty());

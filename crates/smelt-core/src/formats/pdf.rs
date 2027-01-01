@@ -291,7 +291,10 @@ fn decode_pdf_bytes(bytes: &[u8]) -> String {
     bytes.iter().map(|&b| b as char).collect()
 }
 
-fn collect_page_cmaps(doc: &LopdfDoc, page_id: ObjectId) -> HashMap<Vec<u8>, HashMap<Vec<u8>, String>> {
+fn collect_page_cmaps(
+    doc: &LopdfDoc,
+    page_id: ObjectId,
+) -> HashMap<Vec<u8>, HashMap<Vec<u8>, String>> {
     let mut result = HashMap::new();
     let Ok((Some(resources), _)) = doc.get_page_resources(page_id) else {
         return result;
@@ -356,7 +359,8 @@ fn parse_tounicode_cmap(data: &[u8]) -> HashMap<Vec<u8>, String> {
         if in_bfchar {
             let tokens = extract_angle_hex_tokens(line);
             if tokens.len() >= 2
-                && let (Some(src), Some(dst)) = (decode_hex(tokens[0]), decode_utf16be_hex(tokens[1]))
+                && let (Some(src), Some(dst)) =
+                    (decode_hex(tokens[0]), decode_utf16be_hex(tokens[1]))
             {
                 map.insert(src, dst);
             }
@@ -482,10 +486,12 @@ pub fn inject_searchable_text_layer(
         // Register our font under a collision-free name on the page.
         let font_key = b"SmeltOcrF1".to_vec();
         let res_id = {
-            let page_dict = doc.get_dictionary_mut(*page_id).map_err(|e| WriteError::Serialize {
-                format: "pdf".to_string(),
-                message: format!("page dictionary error: {e}"),
-            })?;
+            let page_dict =
+                doc.get_dictionary_mut(*page_id)
+                    .map_err(|e| WriteError::Serialize {
+                        format: "pdf".to_string(),
+                        message: format!("page dictionary error: {e}"),
+                    })?;
             match page_dict.get(b"Resources").ok().cloned() {
                 Some(Object::Reference(rid)) => Some(rid),
                 Some(Object::Dictionary(mut d)) => {
@@ -544,10 +550,12 @@ pub fn inject_searchable_text_layer(
         layer.push_str("ET\nQ\n");
 
         let layer_id = doc.add_object(Stream::new(Dictionary::new(), layer.into_bytes()));
-        let page_dict = doc.get_dictionary_mut(*page_id).map_err(|e| WriteError::Serialize {
-            format: "pdf".to_string(),
-            message: format!("page dictionary error: {e}"),
-        })?;
+        let page_dict = doc
+            .get_dictionary_mut(*page_id)
+            .map_err(|e| WriteError::Serialize {
+                format: "pdf".to_string(),
+                message: format!("page dictionary error: {e}"),
+            })?;
         match page_dict.get(b"Contents").ok().cloned() {
             Some(Object::Reference(cid)) => {
                 page_dict.set("Contents", Object::Array(vec![cid.into(), layer_id.into()]));
@@ -993,11 +1001,9 @@ mod tests {
         let mut raw = Vec::new();
         doc.save_to(&mut raw).expect("save blank pdf");
 
-        let searchable = inject_searchable_text_layer(
-            &raw,
-            &["Scanned invoice total 42.00".to_string()],
-        )
-        .expect("inject layer");
+        let searchable =
+            inject_searchable_text_layer(&raw, &["Scanned invoice total 42.00".to_string()])
+                .expect("inject layer");
         let parsed = PdfReader
             .read(&searchable, Format::Pdf)
             .expect("read searchable pdf");

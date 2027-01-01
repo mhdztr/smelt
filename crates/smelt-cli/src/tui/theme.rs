@@ -74,11 +74,7 @@ impl Palette {
 
     pub fn bright_bold(self) -> Style {
         let s = Style::default().add_modifier(Modifier::BOLD);
-        if self.color {
-            s.fg(rgb(INK_BRIGHT))
-        } else {
-            s
-        }
+        if self.color { s.fg(rgb(INK_BRIGHT)) } else { s }
     }
 
     pub fn body(self) -> Style {

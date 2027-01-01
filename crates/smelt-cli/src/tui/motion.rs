@@ -48,7 +48,8 @@ impl CrucibleMotion {
     }
 
     pub fn is_glancing(&self) -> bool {
-        self.glance_until.is_some_and(|until| Instant::now() < until)
+        self.glance_until
+            .is_some_and(|until| Instant::now() < until)
     }
 
     pub fn idle_mood(&self, has_batch: bool) -> CrucibleMood {

@@ -1377,8 +1377,13 @@ fn ui_server_serves_html_and_converts() {
     let mut response = String::new();
     stream.read_to_string(&mut response).unwrap();
     assert!(response.contains("HTTP/1.1 200 OK"));
-    for fmt in ["md", "html", "txt", "csv", "tsv", "docx", "odt", "epub", "pdf", "rtf"] {
-        assert!(response.contains(&format!("\"{fmt}\"")), "missing {fmt}: {response}");
+    for fmt in [
+        "md", "html", "txt", "csv", "tsv", "docx", "odt", "epub", "pdf", "rtf",
+    ] {
+        assert!(
+            response.contains(&format!("\"{fmt}\"")),
+            "missing {fmt}: {response}"
+        );
     }
 
     // Test POST /api/detect with X-Filename header
@@ -1393,7 +1398,10 @@ fn ui_server_serves_html_and_converts() {
     let mut response = String::new();
     stream.read_to_string(&mut response).unwrap();
     assert!(response.contains("HTTP/1.1 200 OK"));
-    assert!(response.contains("\"format\":\"csv\""), "detect resp: {response}");
+    assert!(
+        response.contains("\"format\":\"csv\""),
+        "detect resp: {response}"
+    );
 
     // Test POST /api/convert
     let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connected for convert");

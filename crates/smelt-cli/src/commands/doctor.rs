@@ -48,7 +48,9 @@ pub fn run(theme: &Theme) -> Result<(), SmeltError> {
     }
 
     println!();
-    println!("native converters require no external engines; optional tools accelerate legacy formats.");
+    println!(
+        "native converters require no external engines; optional tools accelerate legacy formats."
+    );
     Ok(())
 }
 

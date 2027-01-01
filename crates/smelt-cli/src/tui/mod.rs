@@ -84,10 +84,7 @@ fn run_loop(
         app.poll_melt();
         if app.effect_trigger && app.palette.color && !app.motion.reduce_motion {
             app.effect_trigger = false;
-            let fx = fx::fade_from_fg(
-                theme::rgb(theme::VERDIGRIS),
-                (380, Interpolation::QuadOut),
-            );
+            let fx = fx::fade_from_fg(theme::rgb(theme::VERDIGRIS), (380, Interpolation::QuadOut));
             fx_mgr.add_effect(fx);
         } else {
             app.effect_trigger = false;
@@ -152,7 +149,8 @@ fn handle_key(app: &mut App, code: KeyCode, mods: KeyModifiers) {
         return;
     }
 
-    if mods.contains(KeyModifiers::CONTROL) && matches!(code, KeyCode::Char('c') | KeyCode::Char('q'))
+    if mods.contains(KeyModifiers::CONTROL)
+        && matches!(code, KeyCode::Char('c') | KeyCode::Char('q'))
     {
         app.should_quit = true;
         return;
@@ -284,7 +282,10 @@ mod render_tests {
     }
 
     fn assert_clean_text(rendered: &str, ascii_only: bool) {
-        assert!(!rendered.contains('\u{2014}'), "em dash leaked:\n{rendered}");
+        assert!(
+            !rendered.contains('\u{2014}'),
+            "em dash leaked:\n{rendered}"
+        );
         for ch in rendered.chars() {
             assert!(
                 !matches!(ch as u32, 0x1F300..=0x1FAFF),

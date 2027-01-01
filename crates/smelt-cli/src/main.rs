@@ -138,7 +138,9 @@ fn run(
         use clap::CommandFactory;
         let _ = Cli::command().print_help();
         eprintln!();
-        return Err(SmeltError::usage("pass a subcommand (or run in a TTY for the TUI)"));
+        return Err(SmeltError::usage(
+            "pass a subcommand (or run in a TTY for the TUI)",
+        ));
     };
     match cmd {
         Command::Convert(args) => commands::convert::run(args, theme, color),

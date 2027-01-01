@@ -55,11 +55,8 @@ pub fn run(args: &OcrArgs) -> Result<(), SmeltError> {
             let original = fs::read(&args.file).map_err(|e| {
                 SmeltError::new(1, format!("cannot read {}: {}", args.file.display(), e))
             })?;
-            smelt_core::formats::pdf::inject_searchable_text_layer(
-                &original,
-                &[text.to_string()],
-            )
-            .map_err(|e| SmeltError::new(1, format!("searchable pdf error: {e}")))?
+            smelt_core::formats::pdf::inject_searchable_text_layer(&original, &[text.to_string()])
+                .map_err(|e| SmeltError::new(1, format!("searchable pdf error: {e}")))?
         } else {
             let doc = read_document(Format::Markdown, text.as_bytes())
                 .map_err(|e| SmeltError::new(1, format!("ocr parse error: {e}")))?;

@@ -38,18 +38,8 @@ pub enum CrucibleMood {
 }
 
 /// Steam / spark frames above the Crucible pot (9 display cols each).
-const STEAM_UNICODE: [&str; 4] = [
-    "   · ° ~ ",
-    "  °  ~ · ",
-    "   ~ · ° ",
-    "  · ~  ° ",
-];
-const SPARK_UNICODE: [&str; 4] = [
-    "  ✦ ° ⠁  ",
-    "  ° ✦ ⠂  ",
-    "  ⠁ ° ✦  ",
-    "  ⠂ ✦ °  ",
-];
+const STEAM_UNICODE: [&str; 4] = ["   · ° ~ ", "  °  ~ · ", "   ~ · ° ", "  · ~  ° "];
+const SPARK_UNICODE: [&str; 4] = ["  ✦ ° ⠁  ", "  ° ✦ ⠂  ", "  ⠁ ° ✦  ", "  ⠂ ✦ °  "];
 const CAST_UNICODE: [&str; 2] = ["  ✦   ✦  ", "    ✦    "];
 const STEAM_ASCII: [&str; 4] = ["   . o ~ ", "  o  ~ . ", "   ~ . o ", "  . ~  o "];
 const SPARK_ASCII: [&str; 4] = ["  * o '  ", "  o * .  ", "  ' o *  ", "  . * o  "];

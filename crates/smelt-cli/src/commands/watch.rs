@@ -192,7 +192,12 @@ mod tests {
 
         assert!(!should_convert(&hidden, &base, None, Format::Html));
         assert!(!should_convert(&same, &base, None, Format::Html));
-        assert!(!should_convert(&inside_out, &base, Some(&out), Format::Html));
+        assert!(!should_convert(
+            &inside_out,
+            &base,
+            Some(&out),
+            Format::Html
+        ));
         assert!(should_convert(&good, &base, Some(&out), Format::Html));
         assert!(should_convert(&same, &base, Some(&out), Format::Html));
 
