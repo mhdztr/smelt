@@ -920,19 +920,33 @@ impl Pty {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
-        // `script -qec CMD /dev/null` attaches a PTY and echoes output.
-        let mut cmdline = String::from(env!("CARGO_BIN_EXE_smelt"));
-        for arg in args {
-            cmdline.push(' ');
-            cmdline.push_str(&shell_quote(arg.as_ref()));
-        }
-        let output = Command::new("script")
-            .arg("-qec")
-            .arg(&cmdline)
-            .arg("/dev/null")
-            .stdin(Stdio::null())
-            .output()
-            .ok()?;
+        #[cfg(target_os = "macos")]
+        let output = {
+            let mut cmd = Command::new("script");
+            cmd.arg("-q")
+                .arg("/dev/null")
+                .arg(env!("CARGO_BIN_EXE_smelt"));
+            for arg in args {
+                cmd.arg(arg);
+            }
+            cmd.stdin(Stdio::null()).output().ok()?
+        };
+        #[cfg(not(target_os = "macos"))]
+        let output = {
+            // `script -qec CMD /dev/null` attaches a PTY and echoes output.
+            let mut cmdline = String::from(env!("CARGO_BIN_EXE_smelt"));
+            for arg in args {
+                cmdline.push(' ');
+                cmdline.push_str(&shell_quote(arg.as_ref()));
+            }
+            Command::new("script")
+                .arg("-qec")
+                .arg(&cmdline)
+                .arg("/dev/null")
+                .stdin(Stdio::null())
+                .output()
+                .ok()?
+        };
         let code = output.status.code()?;
         let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
         text.push_str(&String::from_utf8_lossy(&output.stderr));
