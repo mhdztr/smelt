@@ -1,8 +1,8 @@
 # smelt demo (static, browser-side conversion)
 
-This demo uses `smelt-wasm` to convert documents entirely in the browser. There is **no backend conversion server** and **no remote domain hosting**.
-
-It operates strictly locally (`localhost` / `127.0.0.1`), demonstrating the client-side conversion engine that powers the planned `smelt ui` command for users who prefer a graphical interface over the CLI.
+This demo uses `smelt-wasm` to convert documents entirely in the browser using
+the same Warm Studio Paper / Cast Iron Crucible studio UI shipped by `smelt ui`.
+There is **no backend conversion server** and **no remote domain hosting**.
 
 ## Build the WASM package
 
@@ -14,7 +14,8 @@ wasm-pack build crates/smelt-wasm --target web --out-dir ../../demo/pkg --releas
 
 ## Run locally
 
-Most browsers block ES module loading from `file://`. Serve the `demo/` directory with any static file server (conversion still happens client-side):
+Most browsers block ES module loading from `file://`. Serve the `demo/`
+directory with any static file server (conversion still happens client-side):
 
 ```sh
 python3 -m http.server --directory demo 8000
@@ -24,6 +25,6 @@ Then open http://localhost:8000
 
 ## Notes
 
-- Supported formats depend on the WASM build (`supported_formats()` in the UI/status).
-- The default wasm build targets text/table formats: `md`, `html`, `txt`, `csv`, `tsv`.
-- Office formats and external-engine conversions are available in the CLI, not in this browser demo.
+- Supported formats come from `supported_formats()` in `smelt-wasm`.
+- The default pure-Rust wasm build supports: `md`, `html`, `txt`, `csv`, `tsv`, and `rtf`.
+- Native binary formats (DOCX, ODT, EPUB, PDF) and optional external engines are available in the CLI and `smelt ui`.
