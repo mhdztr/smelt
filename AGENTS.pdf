@@ -1,0 +1,284 @@
+%PDF-1.5
+1 0 obj
+<</Type/Pages/Kids[7 0 R 9 0 R 11 0 R 13 0 R]/Count 4>>
+endobj
+2 0 obj
+<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>
+endobj
+3 0 obj
+<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>
+endobj
+4 0 obj
+<</Type/Font/Subtype/Type1/BaseFont/Courier/Encoding/WinAnsiEncoding>>
+endobj
+5 0 obj
+<</Font<</F1 2 0 R/F2 3 0 R/F3 4 0 R>>>>
+endobj
+6 0 obj
+<</Length 3572>>stream
+BT 48 786 Td
+/F2 18 Tf
+(AGENTS.md -- session entry point for smelt) Tj 0 -23 Td
+0 -6 Td
+/F1 11 Tf
+(Read this first in any new session \(human or agent\). Then PLAN.md, then) Tj 0 -14.5 Td
+(ARCHITECTURE.md for internals and DESIGN.md for UX/style rules. Spec details live in) Tj 0 -14.5 Td
+(docs/.) Tj 0 -14.5 Td
+0 -8 Td
+/F2 15 Tf
+(What this is) Tj 0 -19 Td
+0 -6 Td
+/F1 11 Tf
+(smelt -- an advanced document converter CLI \("Melt any document into any other"\). Rust) Tj 0 -14.5 Td
+(workspace, one self-contained binary \(dynamically linked against glibc today; a fully) Tj 0 -14.5 Td
+(static musl artifact is planned for M4 release packaging\), N+M converters via the IDM:) Tj 0 -14.5 Td
+(Reader -> Intermediate Document Model -> transform -> Writer. External tools) Tj 0 -14.5 Td
+(\(LibreOffice, pandoc, calibre, groff\) are optional accelerators driven by warm pools,) Tj 0 -14.5 Td
+(never required. No Python/Node, ever.) Tj 0 -14.5 Td
+0 -8 Td
+/F2 13 Tf
+(Core philosophy: CLI-first, zero remote domain overhead) Tj 0 -17 Td
+0 -6 Td
+/F1 11 Tf
+(smelt is strictly a local command-line tool. There are no hosted web servers, no) Tj 0 -14.5 Td
+(public cloud endpoints, and no remote domain names to manage. For users who prefer a) Tj 0 -14.5 Td
+(graphical interface over the terminal, smelt supports an optional local GUI that binds) Tj 0 -14.5 Td
+(strictly to localhost \(127.0.0.1\) and opens in the local browser. It operates 100%) Tj 0 -14.5 Td
+(offline and client-side \(using the smelt-wasm engine or embedded assets\) with zero) Tj 0 -14.5 Td
+(network exposure.) Tj 0 -14.5 Td
+0 -8 Td
+/F2 15 Tf
+(Mandatory Skill Hierarchy: Read Skills in .agent/ FIRST) Tj 0 -19 Td
+0 -6 Td
+/F1 11 Tf
+(Every AI agent working on this codebase is strictly obligated to read the relevant) Tj 0 -14.5 Td
+(skills in .agent/skills/ before writing or modifying any code on every single session) Tj 0 -14.5 Td
+(and prompt. Do not guess or invent patterns when dedicated domain skills exist in) Tj 0 -14.5 Td
+(.agent/.) Tj 0 -14.5 Td
+0 -8 Td
+/F2 13 Tf
+(1. Backend, CLI, and Rust Core: Clean Code Ponytail) Tj 0 -17 Td
+0 -6 Td
+/F1 11 Tf
+(Before touching any Rust code \(smelt-core, smelt-cli, smelt-detect, smelt-formats,) Tj 0 -14.5 Td
+(smelt-wasm\), read:) Tj 0 -14.5 Td
+0 -8 Td
+(- .agent/skills/cleancode-ponytail/ponytail/SKILL.md) Tj 0 -14.5 Td
+(- .agent/skills/cleancode-ponytail/ponytail-audit/SKILL.md) Tj 0 -14.5 Td
+(- .agent/skills/cleancode-ponytail/ponytail-debt/SKILL.md) Tj 0 -14.5 Td
+(- .agent/skills/cleancode-ponytail/ponytail-review/SKILL.md) Tj 0 -14.5 Td
+(- .agent/skills/cleancode-ponytail/ponytail-gain/SKILL.md) Tj 0 -14.5 Td
+(- .agent/skills/cleancode-ponytail/ponytail-help/SKILL.md) Tj 0 -14.5 Td
+0 -8 Td
+(Mandatory Ponytail Protocol:) Tj 0 -14.5 Td
+0 -8 Td
+(- Smallest complete change \(YAGNI\): Skip features, options, wrappers, and) Tj 0 -14.5 Td
+(speculative abstractions nobody asked for. Standard library and existing) Tj 0 -14.5 Td
+(dependencies first; one line over fifty. Never add a dependency for a few lines of) Tj 0 -14.5 Td
+(logic.) Tj 0 -14.5 Td
+(- Strict scope and caller checking: Grep every caller before editing. Fix root) Tj 0 -14.5 Td
+(causes once in shared code; never break callers, tests, or fixtures.) Tj 0 -14.5 Td
+(- Never cut non-negotiables: Validation at trust boundaries, error handling) Tj 0 -14.5 Td
+(preventing data loss, security checks, and accessibility must never be cut. No) Tj 0 -14.5 Td
+(panic! on user input; map errors to documented exit codes \(0/1/2/3/4\) with one-line) Tj 0 -14.5 Td
+(actionable messages.) Tj 0 -14.5 Td
+ET
+
+endstream 
+endobj
+7 0 obj
+<</Type/Page/Parent 1 0 R/Contents 6 0 R/MediaBox[0 0 595 842]/Resources 5 0 R>>
+endobj
+8 0 obj
+<</Length 3470>>stream
+BT 48 786 Td
+/F1 11 Tf
+(- Explicit debt tracking with shortcut: comments: Any deliberate shortcut or) Tj 0 -14.5 Td
+(deferred edge case MUST be tagged with: // shortcut: <the ceiling or limit>, <when) Tj 0 -14.5 Td
+(to upgrade> Tracked via ponytail-debt.) Tj 0 -14.5 Td
+(- Active review: Run ponytail-review on diffs before declaring done.) Tj 0 -14.5 Td
+0 -8 Td
+/F2 13 Tf
+(2. Frontend, Localhost GUI, and Web UI: Anti-Slop High Design) Tj 0 -17 Td
+0 -6 Td
+/F1 11 Tf
+(Before touching web, WASM demo, HTML/CSS/JS, or the planned smelt ui localhost) Tj 0 -14.5 Td
+(interface, read:) Tj 0 -14.5 Td
+0 -8 Td
+(- .agent/skills/frontend-design.md -- Core aesthetic guidelines: bold visual) Tj 0 -14.5 Td
+(direction, no generic AI slop, no cyan/purple neon gradient text, no glassmorphism) Tj 0 -14.5 Td
+(abuse, modular type scale, OKLCH perceptually uniform palettes.) Tj 0 -14.5 Td
+(- .agent/skills/design-taste-frontend/SKILL.md -- tasteskill 2.5: professional) Tj 0 -14.5 Td
+(company/product UI bar \(figma.com/x.ai\), one section per screen, equal left/right) Tj 0 -14.5 Td
+(content edges, real product UI renders, quiet micro-interactions, layout-v4 system.) Tj 0 -14.5 Td
+(- .agent/skills/design-kowalski/README.md -- Emil Kowalski interaction & animation) Tj 0 -14.5 Td
+(engineering suite:) Tj 0 -14.5 Td
+(- animate & apple-design: Natural exponential/ease-out curves, fluid physical feel,) Tj 0 -14.5 Td
+(reduced motion support.) Tj 0 -14.5 Td
+(- choreograph: Coordinated transitions \(what leads, what follows, what stays) Tj 0 -14.5 Td
+(static\).) Tj 0 -14.5 Td
+(- animation-performance: Only animate transform and opacity; zero layout thrashing;) Tj 0 -14.5 Td
+(60fps interaction budgets.) Tj 0 -14.5 Td
+(- break-ui: Stress-test UI with worst-case data \(empty states, oversized text, long) Tj 0 -14.5 Td
+(filenames\).) Tj 0 -14.5 Td
+(- .agent/workflows/ -- Execute dedicated design workflows when auditing or refining) Tj 0 -14.5 Td
+(UI \(audit.md, polish.md, simplify.md, harden.md, delight.md\).) Tj 0 -14.5 Td
+0 -8 Td
+/F2 13 Tf
+(Mandatory end-of-turn report) Tj 0 -17 Td
+0 -6 Td
+/F1 11 Tf
+(Every response delivering code or documentation changes MUST conclude with:) Tj 0 -14.5 Td
+0 -8 Td
+(1. Exactly one single-line ready-to-use Conventional Commit Message \(feat: ..., fix:) Tj 0 -14.5 Td
+(..., docs: ..., chore: ..., etc.; strictly one line, NO emojis, scoped when) Tj 0 -14.5 Td
+(appropriate, e.g., feat\(cli\): ..., docs\(core\): ...\).) Tj 0 -14.5 Td
+(2. 1-2 lines detailing:) Tj 0 -14.5 Td
+(- What was skipped or not checked.) Tj 0 -14.5 Td
+(- Any risks, limitations, or ceilings the user must know.) Tj 0 -14.5 Td
+0 -8 Td
+/F2 15 Tf
+(Verify commands \(run ALL before claiming done\)) Tj 0 -19 Td
+0 -6 Td
+/F3 9 Tf
+(cargo fmt --check) Tj 0 -12 Td
+(cargo clippy --workspace --all-targets -- -D warnings) Tj 0 -12 Td
+(cargo test --workspace) Tj 0 -12 Td
+0 -8 Td
+/F1 11 Tf
+(Smoke: cargo run -q -p smelt-cli -- --help and printf '# Hi\\n\\n**bold**\\n' | cargo run) Tj 0 -14.5 Td
+(-q -p smelt-cli -- convert - -t html.) Tj 0 -14.5 Td
+0 -8 Td
+/F2 15 Tf
+(Repo layout) Tj 0 -19 Td
+0 -6 Td
+/F1 11 Tf
+(- crates/smelt-detect -- Format enum + magic-byte detection. Zero dependencies.) Tj 0 -14.5 Td
+(Inline #[cfg\(test\)] tests; no binary fixtures.) Tj 0 -14.5 Td
+(- crates/smelt-core -- IDM \(src/idm.rs, spec of record: docs/idm-spec.md\), errors) Tj 0 -14.5 Td
+(\(src/error.rs\), Reader/Writer traits and dispatch \(src/lib.rs\), native converters) Tj 0 -14.5 Td
+ET
+
+endstream 
+endobj
+9 0 obj
+<</Type/Page/Parent 1 0 R/Contents 8 0 R/MediaBox[0 0 595 842]/Resources 5 0 R>>
+endobj
+10 0 obj
+<</Length 3770>>stream
+BT 48 786 Td
+/F1 11 Tf
+(\(src/formats/\). Feature-gated: native-full \(default, CLI/native builds\) and wasm) Tj 0 -14.5 Td
+(\(pure-Rust subset\).) Tj 0 -14.5 Td
+(- crates/smelt-cli -- binary smelt: main.rs \(parse -> dispatch -> exit code\), cli.rs) Tj 0 -14.5 Td
+(\(clap derive\), ui.rs \(Theme, glyphs, color gate, human units\), engine.rs \(PATH scan) Tj 0 -14.5 Td
+(for optional engines\), commands/, tests/cli.rs.) Tj 0 -14.5 Td
+(- crates/smelt-wasm -- browser/WASM bindings over smelt-core \(no CLI/UI, no engine) Tj 0 -14.5 Td
+(pools, no smelt-formats\). Ships a static demo under demo/.) Tj 0 -14.5 Td
+(- Root docs are specs of record: DESIGN.md \(UX\), FORMATS.md \(matrix\), PLAN.md) Tj 0 -14.5 Td
+(\(milestones\), docs/cli.md \(command reference\), docs/idm-spec.md \(IDM v0\).) Tj 0 -14.5 Td
+0 -8 Td
+/F2 15 Tf
+(Crate dependency rules \(violating these = review blocker\)) Tj 0 -19 Td
+0 -6 Td
+/F1 11 Tf
+(1. smelt-detect is a leaf: zero dependencies, no crate-internal deps.) Tj 0 -14.5 Td
+(2. smelt-core depends only on smelt-detect and parsing/serialization libraries. It) Tj 0 -14.5 Td
+(never depends on smelt-cli or smelt-wasm.) Tj 0 -14.5 Td
+(3. smelt-cli is the only crate that prints to stdout/stderr, reads environment) Tj 0 -14.5 Td
+(variables for terminal behavior, or exits the process.) Tj 0 -14.5 Td
+(4. smelt-wasm is browser bindings only: it depends on smelt-core's wasm-safe feature) Tj 0 -14.5 Td
+(set and never depends on smelt-formats, smelt-cli, terminal/UI code, or engine pool) Tj 0 -14.5 Td
+(orchestration.) Tj 0 -14.5 Td
+(5. Readers/writers live in smelt-core; smelt-formats is reserved for heavier engine) Tj 0 -14.5 Td
+(adapters/FFI if/when added. Format availability is feature-gated \(native-full vs) Tj 0 -14.5 Td
+(wasm\) and must fail with actionable errors, never panics on user input.) Tj 0 -14.5 Td
+0 -8 Td
+/F2 15 Tf
+(How to add a reader or writer) Tj 0 -19 Td
+0 -6 Td
+/F1 11 Tf
+(1. Implement Reader or Writer in crates/smelt-core/src/formats/ \(one module per) Tj 0 -14.5 Td
+(format\).) Tj 0 -14.5 Td
+(2. Register it in reader_for\(\) / writer_for\(\) in crates/smelt-core/src/lib.rs.) Tj 0 -14.5 Td
+(3. Add roundtrip tests that compare Document values, not raw text strings \(see) Tj 0 -14.5 Td
+(existing tests in formats/markdown.rs\). Include a unicode) Tj 0 -14.5 Td
+(- RTL fixture when the format plausibly carries such content.) Tj 0 -14.5 Td
+(4. In the same commit: update FORMATS.md \(matrix row + lossy cases\) and) Tj 0 -14.5 Td
+(docs/idm-spec.md if the IDM changed. Docs-sync rule: CLI behavior changes must) Tj 0 -14.5 Td
+(update docs/cli.md and DESIGN.md samples together.) Tj 0 -14.5 Td
+0 -8 Td
+/F2 15 Tf
+(Style rules) Tj 0 -19 Td
+0 -6 Td
+/F1 11 Tf
+(- No emojis in any file: code, docs, commit messages, packaging files, help text.) Tj 0 -14.5 Td
+(Sanctioned glyphs only: ? ? ? \273 ? and box-drawing \(? ? ? ? ?\). The CLI auto-falls) Tj 0 -14.5 Td
+(back to [ok] [fail] * > - on non-unicode terminals \(ui.rs\), but the source stays) Tj 0 -14.5 Td
+(glyph-clean.) Tj 0 -14.5 Td
+(- UI: color only through the Theme struct; never unconditional .green\(\) at call) Tj 0 -14.5 Td
+(sites. Filenames bold, secondary info dim. Human byte/duration units from ui.rs) Tj 0 -14.5 Td
+(helpers.) Tj 0 -14.5 Td
+(- Errors: one line, actionable, never a Debug dump. No panic! on user input; main) Tj 0 -14.5 Td
+(maps SmeltError to documented exit codes \(0/1/2/3/4\).) Tj 0 -14.5 Td
+0 -8 Td
+/F2 15 Tf
+(Commit style) Tj 0 -19 Td
+0 -6 Td
+/F1 11 Tf
+(Conventional commits \(feat\(cli\): ..., fix\(core\): ..., docs: ..., chore\(pypi\): ...,) Tj 0 -14.5 Td
+(test: ...\). No emojis in messages. Keep the commit granularity of the initial) Tj 0 -14.5 Td
+(sequence: one logical change per commit, docs sync included.) Tj 0 -14.5 Td
+ET
+
+endstream 
+endobj
+11 0 obj
+<</Type/Page/Parent 1 0 R/Contents 10 0 R/MediaBox[0 0 595 842]/Resources 5 0 R>>
+endobj
+12 0 obj
+<</Length 1267>>stream
+BT 48 786 Td
+/F2 15 Tf
+(Performance guardrails) Tj 0 -19 Td
+0 -6 Td
+/F1 11 Tf
+(See PERFORMANCE.md for the numbered rules. Headlines: never spawn a subprocess per) Tj 0 -14.5 Td
+(file; never block the UI thread on engine I/O; justify every new dependency against) Tj 0 -14.5 Td
+(the ~5 ms startup budget.) Tj 0 -14.5 Td
+0 -8 Td
+/F2 15 Tf
+(Agent preference) Tj 0 -19 Td
+0 -6 Td
+/F1 11 Tf
+(- Default: Ponytail mode is mandatory across all prompts and tasks for Rust/CLI code) Tj 0 -14.5 Td
+(\(.agent/skills/cleancode-ponytail/\). Fast path for well-patterned extensions) Tj 0 -14.5 Td
+(following existing codebase patterns.) Tj 0 -14.5 Td
+(- Anti-slop frontend standards are mandatory for any web, WASM, or localhost GUI) Tj 0 -14.5 Td
+(tasks \(.agent/skills/frontend-design.md, .agent/skills/design-taste-frontend/,) Tj 0 -14.5 Td
+(.agent/skills/design-kowalski/\).) Tj 0 -14.5 Td
+(- Always read the relevant skills in .agent/skills/ first.) Tj 0 -14.5 Td
+(- Keep changes minimal and focused. Never introduce bloat, speculative layers, or) Tj 0 -14.5 Td
+(unnecessary dependencies.) Tj 0 -14.5 Td
+(- Verify everything against cargo fmt --check, cargo clippy --workspace) Tj 0 -14.5 Td
+(--all-targets -- -D warnings, and cargo test --workspace.) Tj 0 -14.5 Td
+0 -8 Td
+ET
+
+endstream 
+endobj
+13 0 obj
+<</Type/Page/Parent 1 0 R/Contents 12 0 R/MediaBox[0 0 595 842]/Resources 5 0 R>>
+endobj
+14 0 obj
+<</Type/Catalog/Pages 1 0 R>>
+endobj
+15 0 obj
+<</Root 14 0 R/Type/XRef/Size 16/W[1 4 2]/Index[1 15]/Length 105>>stream
+   	     P     ¨        [    “    ¹        Ù    9    -&    -ˆ    2®    3    3>  
+endstream 
+endobj
+
+startxref
+13118
+%%EOF
