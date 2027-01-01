@@ -444,6 +444,7 @@ fn extract_attr(tag: &str, attr: &str) -> Option<String> {
 
 fn collect_sheets_from_doc(doc: &Document) -> Vec<(String, Vec<Vec<String>>)> {
     let mut sheets = Vec::new();
+    let mut used_names: HashMap<String, usize> = HashMap::new();
     let mut pending_name: Option<String> = None;
 
     for block in &doc.blocks {
@@ -462,7 +463,9 @@ fn collect_sheets_from_doc(doc: &Document) -> Vec<(String, Vec<Vec<String>>)> {
                 let raw_name = pending_name
                     .take()
                     .unwrap_or_else(|| format!("Sheet{}", sheets.len() + 1));
-                sheets.push((sanitize_sheet_name(&raw_name, sheets.len() + 1), grid));
+                let base = sanitize_sheet_name(&raw_name, sheets.len() + 1);
+                let name = unique_sheet_name(&base, &mut used_names);
+                sheets.push((name, grid));
             }
             _ => {}
         }
@@ -508,6 +511,19 @@ fn sanitize_sheet_name(name: &str, fallback_idx: usize) -> String {
     }
 }
 
+fn unique_sheet_name(base: &str, used: &mut HashMap<String, usize>) -> String {
+    let key = base.to_lowercase();
+    let count = used.entry(key).or_insert(0);
+    *count += 1;
+    if *count == 1 {
+        return base.to_string();
+    }
+    let suffix = format!(" ({})", *count);
+    let max_prefix = 31usize.saturating_sub(suffix.chars().count());
+    let prefix: String = base.chars().take(max_prefix).collect();
+    format!("{prefix}{suffix}")
+}
+
 fn inlines_to_text(inlines: &[Inline]) -> String {
     let mut s = String::new();
     for inline in inlines {
@@ -523,11 +539,7 @@ fn inlines_to_text(inlines: &[Inline]) -> String {
 }
 
 fn escape_xml(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&apos;")
+    super::escape_xml(s)
 }
 
 fn unescape_xml(s: &str) -> String {

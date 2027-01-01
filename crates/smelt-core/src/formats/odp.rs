@@ -71,6 +71,7 @@ impl Writer for OdpWriter {
             write_entry(&mut zip, "mimetype", stored, ODP_MIMETYPE)?;
             write_entry(&mut zip, "META-INF/manifest.xml", deflated, MANIFEST_XML)?;
             write_entry(&mut zip, "meta.xml", deflated, META_XML)?;
+            write_entry(&mut zip, "styles.xml", deflated, STYLES_XML)?;
             write_entry(
                 &mut zip,
                 "content.xml",
@@ -256,11 +257,7 @@ fn inlines_to_text(inlines: &[Inline]) -> String {
 }
 
 fn escape_xml(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&apos;")
+    super::escape_xml(s)
 }
 
 fn unescape_xml(s: &str) -> String {
@@ -275,7 +272,8 @@ fn build_content_xml(slides: &[Vec<&Block>]) -> String {
     let mut body = String::new();
     for (idx, slide) in slides.iter().enumerate() {
         body.push_str(&format!(
-            "<draw:page draw:name=\"page{}\"><draw:frame><draw:text-box>",
+            "<draw:page draw:name=\"page{}\" draw:master-page-name=\"Default\">\
+<draw:frame svg:x=\"1.5cm\" svg:y=\"1.5cm\" svg:width=\"25cm\" svg:height=\"18cm\"><draw:text-box>",
             idx + 1
         ));
         for b in slide {
@@ -289,7 +287,10 @@ fn build_content_xml(slides: &[Vec<&Block>]) -> String {
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\
 <office:document-content xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" \
 xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" \
-xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" office:version=\"1.2\">\
+xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" \
+xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" \
+xmlns:presentation=\"urn:oasis:names:tc:opendocument:xmlns:presentation:1.0\" \
+office:version=\"1.2\">\
 <office:body><office:presentation>{body}</office:presentation></office:body></office:document-content>"
     )
 }
@@ -298,8 +299,25 @@ const MANIFEST_XML: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\
 <manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\" manifest:version=\"1.2\">\
 <manifest:file-entry manifest:full-path=\"/\" manifest:media-type=\"application/vnd.oasis.opendocument.presentation\"/>\
 <manifest:file-entry manifest:full-path=\"content.xml\" manifest:media-type=\"text/xml\"/>\
+<manifest:file-entry manifest:full-path=\"styles.xml\" manifest:media-type=\"text/xml\"/>\
 <manifest:file-entry manifest:full-path=\"meta.xml\" manifest:media-type=\"text/xml\"/>\
 </manifest:manifest>";
+
+const STYLES_XML: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\
+<office:document-styles xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" \
+xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" \
+xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\" \
+xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" \
+office:version=\"1.2\">\
+<office:automatic-styles>\
+<style:page-layout style:name=\"PM1\">\
+<style:page-layout-properties fo:page-width=\"28cm\" fo:page-height=\"21cm\" style:print-orientation=\"landscape\" fo:margin-top=\"1cm\" fo:margin-bottom=\"1cm\" fo:margin-left=\"1cm\" fo:margin-right=\"1cm\"/>\
+</style:page-layout>\
+</office:automatic-styles>\
+<office:master-styles>\
+<style:master-page style:name=\"Default\" style:page-layout-name=\"PM1\"/>\
+</office:master-styles>\
+</office:document-styles>";
 
 const META_XML: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\
 <office:document-meta xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" office:version=\"1.2\">\

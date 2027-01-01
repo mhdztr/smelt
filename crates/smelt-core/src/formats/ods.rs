@@ -287,6 +287,7 @@ fn extract_attr(tag: &str, attr: &str) -> Option<String> {
 
 fn collect_sheets(doc: &Document) -> Vec<(String, Vec<Vec<String>>)> {
     let mut sheets = Vec::new();
+    let mut used_names: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
     let mut pending_name: Option<String> = None;
     for block in &doc.blocks {
         match block {
@@ -301,9 +302,23 @@ fn collect_sheets(doc: &Document) -> Vec<(String, Vec<Vec<String>>)> {
                 for row in rows {
                     grid.push(row.iter().map(|c| inlines_to_text(c)).collect());
                 }
-                let name = pending_name
+                let raw = pending_name
                     .take()
                     .unwrap_or_else(|| format!("Sheet{}", sheets.len() + 1));
+                let trimmed = raw.trim();
+                let base = if trimmed.is_empty() {
+                    format!("Sheet{}", sheets.len() + 1)
+                } else {
+                    trimmed.to_string()
+                };
+                let key = base.to_lowercase();
+                let count = used_names.entry(key).or_insert(0);
+                *count += 1;
+                let name = if *count == 1 {
+                    base
+                } else {
+                    format!("{base} ({count})")
+                };
                 sheets.push((name, grid));
             }
             _ => {}
@@ -314,16 +329,21 @@ fn collect_sheets(doc: &Document) -> Vec<(String, Vec<Vec<String>>)> {
     }
     let mut grid = vec![vec!["Type".to_string(), "Content".to_string()]];
     for block in &doc.blocks {
-        match block {
-            Block::Paragraph { inlines } => {
-                grid.push(vec!["Paragraph".to_string(), inlines_to_text(inlines)])
+        let (kind, text) = match block {
+            Block::Heading { level, inlines } => {
+                (format!("Heading {level}"), inlines_to_text(inlines))
             }
-            Block::Heading { inlines, .. } => {
-                grid.push(vec!["Heading".to_string(), inlines_to_text(inlines)])
+            Block::Paragraph { inlines } => ("Paragraph".to_string(), inlines_to_text(inlines)),
+            Block::CodeBlock { text, .. } => ("Code".to_string(), text.clone()),
+            Block::List { items, .. } => ("List".to_string(), format!("{} items", items.len())),
+            Block::Blockquote { blocks } => {
+                ("Quote".to_string(), format!("{} blocks", blocks.len()))
             }
-            Block::CodeBlock { text, .. } => grid.push(vec!["Code".to_string(), text.clone()]),
-            _ => {}
-        }
+            Block::Image { alt, src } => ("Image".to_string(), format!("{alt} ({src})")),
+            Block::Rule => ("Rule".to_string(), "---".to_string()),
+            Block::Table { .. } => continue,
+        };
+        grid.push(vec![kind, text]);
     }
     vec![("Sheet1".to_string(), grid)]
 }
@@ -343,11 +363,7 @@ fn inlines_to_text(inlines: &[Inline]) -> String {
 }
 
 fn escape_xml(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&apos;")
+    super::escape_xml(s)
 }
 
 fn unescape_xml(s: &str) -> String {
@@ -361,10 +377,16 @@ fn unescape_xml(s: &str) -> String {
 fn build_content_xml(sheets: &[(String, Vec<Vec<String>>)]) -> String {
     let mut body = String::new();
     for (name, grid) in sheets {
+        let cols = grid.iter().map(Vec::len).max().unwrap_or(0);
         body.push_str(&format!(
             "<table:table table:name=\"{}\">",
             escape_xml(name)
         ));
+        if cols > 0 {
+            body.push_str(&format!(
+                "<table:table-column table:number-columns-repeated=\"{cols}\"/>"
+            ));
+        }
         for row in grid {
             body.push_str("<table:table-row>");
             for cell in row {
