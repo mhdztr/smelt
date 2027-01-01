@@ -106,104 +106,227 @@ fn resolve_dict<'a>(doc: &'a LopdfDoc, obj: &'a Object) -> Result<&'a Dictionary
     }
 }
 
-fn extract_page_text(doc: &LopdfDoc, page_id: ObjectId) -> Option<String> {
-    let content_bytes = doc.get_page_content(page_id).ok()?;
-    let content = Content::decode(&content_bytes).ok()?;
-    let cmaps = collect_page_cmaps(doc, page_id);
+const MAX_XOBJECT_DEPTH: usize = 8;
 
-    let mut out = String::new();
-    let mut current_font: Option<Vec<u8>> = None;
-    let mut in_text = false;
-    let mut current_y: Option<f64> = None;
+type FontCmap = HashMap<Vec<u8>, String>;
+type FontCmaps = HashMap<Vec<u8>, FontCmap>;
 
-    for op in &content.operations {
-        match op.operator.as_str() {
-            "BT" => {
-                in_text = true;
-            }
-            "ET" => {
-                in_text = false;
-                if !out.ends_with("\n\n") && !out.is_empty() {
-                    out.push_str("\n\n");
-                }
-            }
-            "Tf" if in_text => {
-                if let Some(Object::Name(name)) = op.operands.first() {
-                    current_font = Some(name.clone());
-                }
-            }
-            "Td" | "TD" if in_text => {
-                if let Some(dy) = op.operands.get(1).and_then(obj_to_f64) {
-                    push_vertical_break(&mut out, dy);
-                }
-            }
-            "Tm" if in_text => {
-                if let Some(new_y) = op.operands.get(5).and_then(obj_to_f64) {
-                    if let Some(prev_y) = current_y {
-                        let dy = new_y - prev_y;
-                        push_vertical_break(&mut out, dy);
-                    }
-                    current_y = Some(new_y);
-                }
-            }
-            "T*" if in_text => {
-                if !out.ends_with('\n') && !out.is_empty() {
-                    out.push('\n');
-                }
-            }
-            "Tj" if in_text => {
-                if let Some(obj) = op.operands.first() {
-                    let cmap = current_font.as_ref().and_then(|f| cmaps.get(f.as_slice()));
-                    push_pdf_string(&mut out, obj, cmap);
-                }
-            }
-            "'" if in_text => {
-                if !out.ends_with('\n') && !out.is_empty() {
-                    out.push('\n');
-                }
-                if let Some(obj) = op.operands.first() {
-                    let cmap = current_font.as_ref().and_then(|f| cmaps.get(f.as_slice()));
-                    push_pdf_string(&mut out, obj, cmap);
-                }
-            }
-            "\"" if in_text => {
-                if !out.ends_with('\n') && !out.is_empty() {
-                    out.push('\n');
-                }
-                if let Some(obj) = op.operands.get(2) {
-                    let cmap = current_font.as_ref().and_then(|f| cmaps.get(f.as_slice()));
-                    push_pdf_string(&mut out, obj, cmap);
-                }
-            }
-            "TJ" if in_text => {
-                if let Some(Object::Array(items)) = op.operands.first() {
-                    let cmap = current_font.as_ref().and_then(|f| cmaps.get(f.as_slice()));
-                    for item in items {
-                        match item {
-                            Object::String(..) => push_pdf_string(&mut out, item, cmap),
-                            other => {
-                                // Negative kerning adjustment larger than ~120 units separates words.
-                                if let Some(adj) = obj_to_f64(other)
-                                    && adj < -120.0
-                                    && !out.ends_with(' ')
-                                    && !out.ends_with('\n')
-                                {
-                                    out.push(' ');
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            _ => {}
+struct TextCursor {
+    in_text: bool,
+    current_font: Option<Vec<u8>>,
+    tm_y: f64,
+    leading: f64,
+    last_y: Option<f64>,
+}
+
+impl TextCursor {
+    fn new() -> Self {
+        Self {
+            in_text: false,
+            current_font: None,
+            tm_y: 0.0,
+            leading: 0.0,
+            last_y: None,
         }
     }
+
+    fn emit_chunk(&mut self, out: &mut String, chunk: &str) {
+        if chunk.is_empty() {
+            return;
+        }
+        if let Some(prev_y) = self.last_y {
+            push_vertical_break(out, self.tm_y - prev_y);
+        }
+        out.push_str(chunk);
+        self.last_y = Some(self.tm_y);
+    }
+}
+
+fn extract_page_text(doc: &LopdfDoc, page_id: ObjectId) -> Option<String> {
+    let content_bytes = doc.get_page_content(page_id).ok()?;
+    let mut cmaps = FontCmaps::new();
+    let mut xobjects: HashMap<Vec<u8>, ObjectId> = HashMap::new();
+    if let Ok((res_opt, res_ids)) = doc.get_page_resources(page_id) {
+        if let Some(dict) = res_opt {
+            collect_cmaps_from_dict(doc, dict, &mut cmaps);
+            collect_xobjects_from_dict(doc, dict, &mut xobjects);
+        }
+        for rid in res_ids {
+            if let Ok(dict) = doc.get_dictionary(rid) {
+                collect_cmaps_from_dict(doc, dict, &mut cmaps);
+                collect_xobjects_from_dict(doc, dict, &mut xobjects);
+            }
+        }
+    }
+
+    let mut out = String::new();
+    let mut cursor = TextCursor::new();
+    extract_stream_text(
+        doc,
+        &content_bytes,
+        &cmaps,
+        &xobjects,
+        &mut cursor,
+        &mut out,
+        0,
+    );
 
     let trimmed = out.trim().to_string();
     if trimmed.is_empty() {
         None
     } else {
         Some(trimmed)
+    }
+}
+
+fn extract_stream_text(
+    doc: &LopdfDoc,
+    content_bytes: &[u8],
+    cmaps: &FontCmaps,
+    xobjects: &HashMap<Vec<u8>, ObjectId>,
+    cursor: &mut TextCursor,
+    out: &mut String,
+    depth: usize,
+) {
+    if depth > MAX_XOBJECT_DEPTH {
+        return;
+    }
+    let Ok(content) = Content::decode(content_bytes) else {
+        return;
+    };
+
+    for op in &content.operations {
+        match op.operator.as_str() {
+            "BT" => {
+                cursor.in_text = true;
+                cursor.tm_y = 0.0;
+            }
+            "ET" => {
+                cursor.in_text = false;
+            }
+            "Tf" if cursor.in_text => {
+                if let Some(Object::Name(name)) = op.operands.first() {
+                    cursor.current_font = Some(name.clone());
+                }
+            }
+            "TL" if cursor.in_text => {
+                if let Some(tl) = op.operands.first().and_then(obj_to_f64) {
+                    cursor.leading = tl;
+                }
+            }
+            "Td" if cursor.in_text => {
+                if let Some(dy) = op.operands.get(1).and_then(obj_to_f64) {
+                    cursor.tm_y += dy;
+                }
+            }
+            "TD" if cursor.in_text => {
+                if let Some(dy) = op.operands.get(1).and_then(obj_to_f64) {
+                    cursor.leading = -dy;
+                    cursor.tm_y += dy;
+                }
+            }
+            "Tm" if cursor.in_text => {
+                if let Some(new_y) = op.operands.get(5).and_then(obj_to_f64) {
+                    cursor.tm_y = new_y;
+                }
+            }
+            "T*" if cursor.in_text => {
+                cursor.tm_y -= cursor.leading;
+            }
+            "Tj" if cursor.in_text => {
+                if let Some(obj) = op.operands.first() {
+                    let cmap = cursor
+                        .current_font
+                        .as_ref()
+                        .and_then(|f| cmaps.get(f.as_slice()));
+                    let chunk = decode_pdf_text_obj(obj, cmap);
+                    cursor.emit_chunk(out, &chunk);
+                }
+            }
+            "'" if cursor.in_text => {
+                cursor.tm_y -= cursor.leading;
+                if let Some(obj) = op.operands.first() {
+                    let cmap = cursor
+                        .current_font
+                        .as_ref()
+                        .and_then(|f| cmaps.get(f.as_slice()));
+                    let chunk = decode_pdf_text_obj(obj, cmap);
+                    cursor.emit_chunk(out, &chunk);
+                }
+            }
+            "\"" if cursor.in_text => {
+                cursor.tm_y -= cursor.leading;
+                if let Some(obj) = op.operands.get(2) {
+                    let cmap = cursor
+                        .current_font
+                        .as_ref()
+                        .and_then(|f| cmaps.get(f.as_slice()));
+                    let chunk = decode_pdf_text_obj(obj, cmap);
+                    cursor.emit_chunk(out, &chunk);
+                }
+            }
+            "TJ" if cursor.in_text => {
+                if let Some(Object::Array(items)) = op.operands.first() {
+                    let cmap = cursor
+                        .current_font
+                        .as_ref()
+                        .and_then(|f| cmaps.get(f.as_slice()));
+                    let mut chunk = String::new();
+                    for item in items {
+                        match item {
+                            Object::String(..) => chunk.push_str(&decode_pdf_text_obj(item, cmap)),
+                            other => {
+                                // Negative kerning adjustment larger than ~120 units separates words.
+                                if let Some(adj) = obj_to_f64(other)
+                                    && adj < -120.0
+                                    && !chunk.ends_with(' ')
+                                    && !chunk.ends_with('\n')
+                                    && !(chunk.is_empty()
+                                        && (out.ends_with(' ') || out.ends_with('\n')))
+                                {
+                                    chunk.push(' ');
+                                }
+                            }
+                        }
+                    }
+                    cursor.emit_chunk(out, &chunk);
+                }
+            }
+            "Do" if depth < MAX_XOBJECT_DEPTH => {
+                if let Some(Object::Name(name)) = op.operands.first()
+                    && let Some(&xobj_id) = xobjects.get(name.as_slice())
+                    && let Ok(Object::Stream(stream)) = doc.get_object(xobj_id)
+                    && stream
+                        .dict
+                        .get(b"Subtype")
+                        .ok()
+                        .and_then(|o| o.as_name().ok())
+                        == Some(b"Form")
+                {
+                    let mut merged_cmaps = cmaps.clone();
+                    let mut merged_xobjs = xobjects.clone();
+                    if let Ok(res_obj) = stream.dict.get(b"Resources")
+                        && let Ok(res_dict) = resolve_dict(doc, res_obj)
+                    {
+                        collect_cmaps_from_dict(doc, res_dict, &mut merged_cmaps);
+                        collect_xobjects_from_dict(doc, res_dict, &mut merged_xobjs);
+                    }
+                    let data = stream
+                        .decompressed_content()
+                        .unwrap_or_else(|_| stream.content.clone());
+                    extract_stream_text(
+                        doc,
+                        &data,
+                        &merged_cmaps,
+                        &merged_xobjs,
+                        cursor,
+                        out,
+                        depth + 1,
+                    );
+                }
+            }
+            _ => {}
+        }
     }
 }
 
@@ -233,9 +356,9 @@ fn obj_to_f64(obj: &Object) -> Option<f64> {
     }
 }
 
-fn push_pdf_string(out: &mut String, obj: &Object, cmap: Option<&HashMap<Vec<u8>, String>>) {
+fn decode_pdf_text_obj(obj: &Object, cmap: Option<&FontCmap>) -> String {
     let Object::String(bytes, _) = obj else {
-        return;
+        return String::new();
     };
     if let Some(map) = cmap {
         let mut decoded = String::new();
@@ -259,10 +382,9 @@ fn push_pdf_string(out: &mut String, obj: &Object, cmap: Option<&HashMap<Vec<u8>
             }
             i += 1;
         }
-        out.push_str(&decoded);
-        return;
+        return super::strip_control_chars(&decoded);
     }
-    out.push_str(&decode_pdf_bytes(bytes));
+    decode_pdf_bytes(bytes)
 }
 
 fn decode_pdf_object_string(obj: &Object) -> String {
@@ -280,30 +402,96 @@ fn decode_pdf_bytes(bytes: &[u8]) -> String {
             .iter()
             .map(|c| u16::from_be_bytes([c[0], c[1]]))
             .collect();
-        return String::from_utf16_lossy(&units);
+        return super::strip_control_chars(&String::from_utf16_lossy(&units));
     }
     // UTF-8 BOM or valid UTF-8
     let slice = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes);
     if let Ok(s) = std::str::from_utf8(slice) {
-        return s.to_string();
+        return super::strip_control_chars(s);
     }
-    // Fallback PDFDocEncoding / Latin-1
-    bytes.iter().map(|&b| b as char).collect()
+    // Fallback WinAnsi (CP1252) / Latin-1
+    let decoded: String = bytes.iter().map(|&b| winansi_to_char(b)).collect();
+    super::strip_control_chars(&decoded)
 }
 
-fn collect_page_cmaps(
-    doc: &LopdfDoc,
-    page_id: ObjectId,
-) -> HashMap<Vec<u8>, HashMap<Vec<u8>, String>> {
-    let mut result = HashMap::new();
-    let Ok((Some(resources), _)) = doc.get_page_resources(page_id) else {
-        return result;
-    };
+fn winansi_to_char(b: u8) -> char {
+    match b {
+        0x80 => '\u{20AC}',
+        0x82 => '\u{201A}',
+        0x83 => '\u{0192}',
+        0x84 => '\u{201E}',
+        0x85 => '\u{2026}',
+        0x86 => '\u{2020}',
+        0x87 => '\u{2021}',
+        0x88 => '\u{02C6}',
+        0x89 => '\u{2030}',
+        0x8A => '\u{0160}',
+        0x8B => '\u{2039}',
+        0x8C => '\u{0152}',
+        0x8E => '\u{017D}',
+        0x91 => '\u{2018}',
+        0x92 => '\u{2019}',
+        0x93 => '\u{201C}',
+        0x94 => '\u{201D}',
+        0x95 => '\u{2022}',
+        0x96 => '\u{2013}',
+        0x97 => '\u{2014}',
+        0x98 => '\u{02DC}',
+        0x99 => '\u{2122}',
+        0x9A => '\u{0161}',
+        0x9B => '\u{203A}',
+        0x9C => '\u{0153}',
+        0x9E => '\u{017E}',
+        0x9F => '\u{0178}',
+        _ => b as char,
+    }
+}
+
+fn char_to_winansi(c: char) -> Option<u8> {
+    if c.is_ascii() {
+        return Some(c as u8);
+    }
+    if ('\u{A0}'..='\u{FF}').contains(&c) {
+        return Some(c as u8);
+    }
+    match c {
+        '\u{20AC}' => Some(0x80),
+        '\u{201A}' => Some(0x82),
+        '\u{0192}' => Some(0x83),
+        '\u{201E}' => Some(0x84),
+        '\u{2026}' => Some(0x85),
+        '\u{2020}' => Some(0x86),
+        '\u{2021}' => Some(0x87),
+        '\u{02C6}' => Some(0x88),
+        '\u{2030}' => Some(0x89),
+        '\u{0160}' => Some(0x8A),
+        '\u{2039}' => Some(0x8B),
+        '\u{0152}' => Some(0x8C),
+        '\u{017D}' => Some(0x8E),
+        '\u{2018}' => Some(0x91),
+        '\u{2019}' => Some(0x92),
+        '\u{201C}' => Some(0x93),
+        '\u{201D}' => Some(0x94),
+        '\u{2022}' => Some(0x95),
+        '\u{2013}' => Some(0x96),
+        '\u{2014}' => Some(0x97),
+        '\u{02DC}' => Some(0x98),
+        '\u{2122}' => Some(0x99),
+        '\u{0161}' => Some(0x9A),
+        '\u{203A}' => Some(0x9B),
+        '\u{0153}' => Some(0x9C),
+        '\u{017E}' => Some(0x9E),
+        '\u{0178}' => Some(0x9F),
+        _ => None,
+    }
+}
+
+fn collect_cmaps_from_dict(doc: &LopdfDoc, resources: &Dictionary, result: &mut FontCmaps) {
     let Ok(fonts_obj) = resources.get(b"Font") else {
-        return result;
+        return;
     };
     let Ok(fonts) = resolve_dict(doc, fonts_obj) else {
-        return result;
+        return;
     };
     for (font_name, font_ref) in fonts.iter() {
         let Ok(font_dict) = resolve_dict(doc, font_ref) else {
@@ -328,86 +516,159 @@ fn collect_page_cmaps(
             result.insert(font_name.clone(), map);
         }
     }
-    result
 }
 
-fn parse_tounicode_cmap(data: &[u8]) -> HashMap<Vec<u8>, String> {
+fn collect_xobjects_from_dict(
+    doc: &LopdfDoc,
+    resources: &Dictionary,
+    result: &mut HashMap<Vec<u8>, ObjectId>,
+) {
+    let Ok(xobj_obj) = resources.get(b"XObject") else {
+        return;
+    };
+    let Ok(xobjs) = resolve_dict(doc, xobj_obj) else {
+        return;
+    };
+    for (name, obj) in xobjs.iter() {
+        if let Object::Reference(id) = obj {
+            result.insert(name.clone(), *id);
+        }
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum CmapToken<'a> {
+    Hex(&'a str),
+    LBracket,
+    RBracket,
+}
+
+fn tokenize_cmap_section(section: &str) -> Vec<CmapToken<'_>> {
+    let mut tokens = Vec::new();
+    let bytes = section.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'<' => {
+                if let Some(rel) = section[i + 1..].find('>') {
+                    tokens.push(CmapToken::Hex(section[i + 1..i + 1 + rel].trim()));
+                    i += rel + 2;
+                } else {
+                    break;
+                }
+            }
+            b'[' => {
+                tokens.push(CmapToken::LBracket);
+                i += 1;
+            }
+            b']' => {
+                tokens.push(CmapToken::RBracket);
+                i += 1;
+            }
+            _ => i += 1,
+        }
+    }
+    tokens
+}
+
+fn parse_tounicode_cmap(data: &[u8]) -> FontCmap {
     let mut map = HashMap::new();
     let text = String::from_utf8_lossy(data);
-    let mut in_bfchar = false;
-    let mut in_bfrange = false;
 
-    for raw_line in text.lines() {
-        let line = raw_line.trim();
-        if line.ends_with("beginbfchar") {
-            in_bfchar = true;
-            continue;
-        }
-        if line == "endbfchar" {
-            in_bfchar = false;
-            continue;
-        }
-        if line.ends_with("beginbfrange") {
-            in_bfrange = true;
-            continue;
-        }
-        if line == "endbfrange" {
-            in_bfrange = false;
-            continue;
-        }
-
-        if in_bfchar {
-            let tokens = extract_angle_hex_tokens(line);
-            if tokens.len() >= 2
-                && let (Some(src), Some(dst)) =
-                    (decode_hex(tokens[0]), decode_utf16be_hex(tokens[1]))
+    let mut rest = text.as_ref();
+    while let Some(start_idx) = rest.find("beginbfchar") {
+        let after = &rest[start_idx + "beginbfchar".len()..];
+        let Some(end_idx) = after.find("endbfchar") else {
+            break;
+        };
+        let tokens = tokenize_cmap_section(&after[..end_idx]);
+        let mut i = 0;
+        while i + 1 < tokens.len() {
+            if let (CmapToken::Hex(src_h), CmapToken::Hex(dst_h)) = (&tokens[i], &tokens[i + 1])
+                && let (Some(src), Some(dst)) = (decode_hex(src_h), decode_utf16be_hex(dst_h))
             {
                 map.insert(src, dst);
             }
-        } else if in_bfrange {
-            let tokens = extract_angle_hex_tokens(line);
-            if tokens.len() >= 3
-                && let (Some(start), Some(end), Some(dst_start)) = (
-                    decode_hex(tokens[0]),
-                    decode_hex(tokens[1]),
-                    decode_hex(tokens[2]),
-                )
-                && start.len() == end.len()
-                && !start.is_empty()
-                && dst_start.len() >= 2
-            {
-                let mut src_val = bytes_to_u32(&start);
-                let end_val = bytes_to_u32(&end);
-                let mut dst_val = u16::from_be_bytes([dst_start[0], dst_start[1]]) as u32;
-                let width = start.len();
-                let mut count = 0u32;
-                while src_val <= end_val && count < 4096 {
-                    let src_bytes = u32_to_bytes(src_val, width);
-                    if let Some(ch) = char::from_u32(dst_val) {
-                        map.insert(src_bytes, ch.to_string());
+            i += 2;
+        }
+        rest = &after[end_idx + "endbfchar".len()..];
+    }
+
+    let mut rest = text.as_ref();
+    while let Some(start_idx) = rest.find("beginbfrange") {
+        let after = &rest[start_idx + "beginbfrange".len()..];
+        let Some(end_idx) = after.find("endbfrange") else {
+            break;
+        };
+        let tokens = tokenize_cmap_section(&after[..end_idx]);
+        let mut i = 0;
+        while i + 2 < tokens.len() {
+            let (CmapToken::Hex(start_h), CmapToken::Hex(end_h)) = (&tokens[i], &tokens[i + 1])
+            else {
+                i += 1;
+                continue;
+            };
+            let (Some(start), Some(end)) = (decode_hex(start_h), decode_hex(end_h)) else {
+                i += 2;
+                continue;
+            };
+            if start.is_empty() || start.len() != end.len() {
+                i += 3;
+                continue;
+            }
+            let width = start.len();
+            let mut src_val = bytes_to_u32(&start);
+            let end_val = bytes_to_u32(&end);
+
+            match &tokens[i + 2] {
+                CmapToken::Hex(dst_h) => {
+                    if let Some(dst_start) = decode_hex(dst_h)
+                        && dst_start.len() >= 2
+                    {
+                        let mut dst_val = u16::from_be_bytes([dst_start[0], dst_start[1]]) as u32;
+                        let mut count = 0u32;
+                        while src_val <= end_val && count < 4096 {
+                            if let Some(ch) = char::from_u32(dst_val) {
+                                map.insert(u32_to_bytes(src_val, width), ch.to_string());
+                            }
+                            src_val += 1;
+                            dst_val += 1;
+                            count += 1;
+                        }
                     }
-                    src_val += 1;
-                    dst_val += 1;
-                    count += 1;
+                    i += 3;
+                }
+                CmapToken::LBracket => {
+                    let mut j = i + 3;
+                    let mut count = 0u32;
+                    while j < tokens.len() {
+                        match &tokens[j] {
+                            CmapToken::RBracket => {
+                                j += 1;
+                                break;
+                            }
+                            CmapToken::Hex(dst_h) if src_val <= end_val && count < 4096 => {
+                                if let Some(dst) = decode_utf16be_hex(dst_h) {
+                                    map.insert(u32_to_bytes(src_val, width), dst);
+                                }
+                                src_val += 1;
+                                count += 1;
+                            }
+                            _ => {}
+                        }
+                        j += 1;
+                    }
+                    i = j;
+                }
+                CmapToken::RBracket => {
+                    i += 3;
                 }
             }
         }
+        rest = &after[end_idx + "endbfrange".len()..];
     }
-    map
-}
 
-fn extract_angle_hex_tokens(line: &str) -> Vec<&str> {
-    let mut tokens = Vec::new();
-    let mut rest = line;
-    while let Some(open) = rest.find('<') {
-        let after = &rest[open + 1..];
-        let Some(close) = after.find('>') else {
-            break;
-        };
-        tokens.push(after[..close].trim());
-        rest = &after[close + 1..];
-    }
-    tokens
+    map
 }
 
 fn decode_hex(s: &str) -> Option<Vec<u8>> {
@@ -724,16 +985,19 @@ impl Writer for PdfWriter {
             ("Type", "Font".into()),
             ("Subtype", "Type1".into()),
             ("BaseFont", "Helvetica".into()),
+            ("Encoding", "WinAnsiEncoding".into()),
         ]));
         let font_f2 = doc_pdf.add_object(Dictionary::from_iter(vec![
             ("Type", "Font".into()),
             ("Subtype", "Type1".into()),
             ("BaseFont", "Helvetica-Bold".into()),
+            ("Encoding", "WinAnsiEncoding".into()),
         ]));
         let font_f3 = doc_pdf.add_object(Dictionary::from_iter(vec![
             ("Type", "Font".into()),
             ("Subtype", "Type1".into()),
             ("BaseFont", "Courier".into()),
+            ("Encoding", "WinAnsiEncoding".into()),
         ]));
         let resources_id = doc_pdf.add_object(Dictionary::from_iter(vec![(
             "Font",
@@ -906,7 +1170,14 @@ fn escape_pdf_str(s: &str) -> String {
             '(' => out.push_str("\\("),
             ')' => out.push_str("\\)"),
             '\r' | '\n' => out.push(' '),
-            _ => out.push(c),
+            '\t' => out.push_str("  "),
+            c if c.is_ascii() && !c.is_ascii_control() => out.push(c),
+            c if c.is_ascii_control() => {}
+            // shortcut: Type1 Helvetica uses WinAnsiEncoding; embed a Unicode TrueType font subset when non-Latin scripts must render natively in PDF.
+            c => match char_to_winansi(c) {
+                Some(b) => out.push_str(&format!("\\{b:03o}")),
+                None => out.push('?'),
+            },
         }
     }
     out
@@ -1222,5 +1493,124 @@ mod tests {
             .join("\n");
         assert!(text.contains("Row 1"), "missing Row 1");
         assert!(text.contains("Row 65"), "missing Row 65");
+    }
+
+    #[test]
+    fn pdf_reader_resolves_indirect_resources_and_same_line_bt_blocks() {
+        let mut doc = LopdfDoc::with_version("1.5");
+        let pages_id = doc.new_object_id();
+
+        let cmap_title = doc.add_object(Stream::new(
+            Dictionary::new(),
+            b"beginbfchar\n<01><0052> <02><0065> <03><0061> <04><006C>\n<05><0020>\n<06><004C> <07><004F>\n<08><0054> <09><0069> <0A><0074>\nendbfchar".to_vec(),
+        ));
+        let font_f1 = doc.add_object(Dictionary::from_iter(vec![
+            ("Type", "Font".into()),
+            ("Subtype", "TrueType".into()),
+            ("ToUnicode", cmap_title.into()),
+        ]));
+
+        let cmap_body = doc.add_object(Stream::new(
+            Dictionary::new(),
+            b"beginbfchar\n<01><0048> <02><0065> <03><006C> <04><006F> <05><0020>\nendbfchar".to_vec(),
+        ));
+        let font_f2 = doc.add_object(Dictionary::from_iter(vec![
+            ("Type", "Font".into()),
+            ("Subtype", "TrueType".into()),
+            ("ToUnicode", cmap_body.into()),
+        ]));
+
+        let cmap_bold = doc.add_object(Stream::new(
+            Dictionary::new(),
+            b"beginbfchar\n<01><0077> <02><006F> <03><0072> <04><006C> <05><0064>\nendbfchar"
+                .to_vec(),
+        ));
+        let font_f3 = doc.add_object(Dictionary::from_iter(vec![
+            ("Type", "Font".into()),
+            ("Subtype", "TrueType".into()),
+            ("ToUnicode", cmap_bold.into()),
+        ]));
+
+        let fonts_id = doc.add_object(Dictionary::from_iter(vec![
+            ("F1", font_f1.into()),
+            ("F2", font_f2.into()),
+            ("F3", font_f3.into()),
+        ]));
+        let res_id = doc.add_object(Dictionary::from_iter(vec![("Font", fonts_id.into())]));
+
+        let content = b"BT 56.8 778.989 Td /F1 24 Tf [<01>1<02030405>-1<060705>-1<08090A0402>] TJ ET\n\
+                        BT 56.8 748.589 Td /F2 12 Tf [<010203030405>] TJ ET\n\
+                        BT 86.45 748.589 Td /F3 12 Tf [<0102030405>] TJ ET";
+        let c_id = doc.add_object(Stream::new(Dictionary::new(), content.to_vec()));
+        let page_id = doc.add_object(Dictionary::from_iter(vec![
+            ("Type", "Page".into()),
+            ("Parent", pages_id.into()),
+            ("Resources", res_id.into()),
+            ("Contents", c_id.into()),
+            (
+                "MediaBox",
+                vec![0.into(), 0.into(), 595.into(), 842.into()].into(),
+            ),
+        ]));
+        doc.objects.insert(
+            pages_id,
+            Dictionary::from_iter(vec![
+                ("Type", "Pages".into()),
+                ("Kids", vec![page_id.into()].into()),
+                ("Count", 1.into()),
+            ])
+            .into(),
+        );
+        let catalog_id = doc.add_object(Dictionary::from_iter(vec![
+            ("Type", "Catalog".into()),
+            ("Pages", pages_id.into()),
+        ]));
+        doc.trailer.set("Root", catalog_id);
+
+        let mut buf = Vec::new();
+        doc.save_to(&mut buf).expect("save pdf");
+
+        let parsed = PdfReader.read(&buf, Format::Pdf).expect("read pdf");
+        let text = parsed
+            .blocks
+            .iter()
+            .map(block_to_text)
+            .collect::<Vec<_>>()
+            .join("\n\n");
+        assert!(text.contains("Real LO Title"), "got: {text:?}");
+        assert!(text.contains("Hello world"), "got: {text:?}");
+        assert!(
+            !text.chars().any(|c| c < '\x20' && c != '\n' && c != '\t'),
+            "control chars leaked: {text:?}"
+        );
+    }
+
+    #[test]
+    fn cmap_array_bfrange_decodes() {
+        let cmap = parse_tounicode_cmap(
+            b"1 beginbfrange\n<01> <03> [<0041> <0042> <0043>]\nendbfrange\n",
+        );
+        assert_eq!(cmap.get(&[0x01][..]).map(String::as_str), Some("A"));
+        assert_eq!(cmap.get(&[0x02][..]).map(String::as_str), Some("B"));
+        assert_eq!(cmap.get(&[0x03][..]).map(String::as_str), Some("C"));
+    }
+
+    #[test]
+    fn pdf_winansi_roundtrip_preserves_accents() {
+        let doc = Document {
+            meta: Metadata::default(),
+            blocks: vec![Block::Paragraph {
+                inlines: vec![Inline::Text("café résumé".to_string())],
+            }],
+        };
+        let bytes = PdfWriter.write(&doc, Format::Pdf).expect("write pdf");
+        let parsed = PdfReader.read(&bytes, Format::Pdf).expect("read pdf");
+        let text = parsed
+            .blocks
+            .iter()
+            .map(block_to_text)
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(text.contains("café résumé"), "got: {text:?}");
     }
 }

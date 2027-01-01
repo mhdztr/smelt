@@ -84,6 +84,49 @@ pub(crate) fn merge_text(inlines: &mut Vec<Inline>) {
     *inlines = merged;
 }
 
+/// Whether `c` is legal in XML 1.0 character data and attribute values.
+#[allow(dead_code)]
+pub(crate) fn is_valid_xml10_char(c: char) -> bool {
+    matches!(
+        c,
+        '\t' | '\n' | '\r' | '\u{20}'..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}' | '\u{10000}'..='\u{10FFFF}'
+    )
+}
+
+/// Drop characters that are illegal in XML 1.0 or DEL (0x7F).
+#[allow(dead_code)]
+pub(crate) fn strip_control_chars(s: &str) -> String {
+    s.chars()
+        .filter(|&c| is_valid_xml10_char(c) && c != '\x7F')
+        .collect()
+}
+
+/// Append XML-escaped `s` to `out`, stripping characters illegal in XML 1.0.
+#[allow(dead_code)]
+pub(crate) fn escape_xml_to(out: &mut String, s: &str) {
+    for c in s.chars() {
+        if !is_valid_xml10_char(c) {
+            continue;
+        }
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            _ => out.push(c),
+        }
+    }
+}
+
+/// Return XML-escaped `s` with characters illegal in XML 1.0 stripped.
+#[allow(dead_code)]
+pub(crate) fn escape_xml(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    escape_xml_to(&mut out, s);
+    out
+}
+
 #[cfg(test)]
 mod helper_tests {
     use super::*;
@@ -119,6 +162,22 @@ mod helper_tests {
                 Inline::Text("d".to_owned()),
             ]
         );
+    }
+
+    #[test]
+    fn xml_escape_and_strip_remove_illegal_control_chars() {
+        let raw = "a\x00b\x01c\x0Cd\x7Fe\u{FFFE}\t\n\r<&>\"' café 日本語 مرحبا";
+        assert_eq!(
+            strip_control_chars(raw),
+            "abcde\t\n\r<&>\"' café 日本語 مرحبا"
+        );
+        assert_eq!(
+            escape_xml(raw),
+            "abcd\x7Fe\t\n\r&lt;&amp;&gt;&quot;&apos; café 日本語 مرحبا"
+        );
+        let mut buf = String::new();
+        escape_xml_to(&mut buf, "x\x00y<z>");
+        assert_eq!(buf, "xy&lt;z&gt;");
     }
 }
 
