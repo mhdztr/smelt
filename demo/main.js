@@ -1,16 +1,5 @@
 import init, { version, supported_formats, detect_format, convert } from './pkg/smelt_wasm.js';
 
-const SAMPLES = {
-  md: {
-    name: 'release-notes.md',
-    text: '# Fresh out the pot\n\nPure-Rust conversion running offline in **WebAssembly**.\n\n| Format | Engine |\n| --- | --- |\n| Markdown | wasm |\n| HTML | wasm |\n| CSV | wasm |\n| RTF | wasm |\n'
-  },
-  csv: {
-    name: 'menu.csv',
-    text: 'Format,Runtime,Offline\nMarkdown,wasm,yes\nHTML,wasm,yes\nCSV,wasm,yes\nTSV,wasm,yes\nRTF,wasm,yes\n'
-  }
-};
-
 const QUIPS_BY_FMT = {
   md: 'ooh, crispy markdown.',
   html: 'fresh web markup.',
@@ -210,25 +199,6 @@ function renderBatchQueue(statuses = {}) {
   });
 }
 
-function loadSample(key) {
-  const sample = SAMPLES[key];
-  if (!sample) return;
-  const bytes = new TextEncoder().encode(sample.text);
-  loadedFiles = [{ name: sample.name, bytes }];
-  inputText.value = sample.text;
-  sourceExt = key;
-  editMode = true;
-  dropStage.classList.add('hidden');
-  batchList.classList.add('hidden');
-  sourceBadge.textContent = key.toUpperCase();
-  sourceName.textContent = sample.name;
-  sourceSize.textContent = humanSize(bytes.length);
-  sourcePill.classList.remove('hidden');
-  editorBox.classList.remove('hidden');
-  updateMeltLabel();
-  if (wasmReady) runMelt();
-}
-
 function renderPreview() {
   if (!lastResult) return;
   previewFrame.classList.add('hidden');
@@ -325,7 +295,7 @@ function runMelt() {
 }
 
 dropStage.addEventListener('click', (e) => {
-  if (e.target.closest('button')) return;
+  if (e.target.closest('#btn-paste')) return;
   fileInput.click();
 });
 dropStage.addEventListener('keydown', (e) => {
@@ -333,6 +303,10 @@ dropStage.addEventListener('keydown', (e) => {
     e.preventDefault();
     fileInput.click();
   }
+});
+document.getElementById('btn-choose').addEventListener('click', (e) => {
+  e.stopPropagation();
+  fileInput.click();
 });
 fileInput.addEventListener('change', (e) => ingestFiles(e.target.files));
 
@@ -351,10 +325,6 @@ fileInput.addEventListener('change', (e) => ingestFiles(e.target.files));
 });
 dropStage.addEventListener('drop', (e) => {
   if (e.dataTransfer.files.length) ingestFiles(e.dataTransfer.files);
-});
-
-document.querySelectorAll('[data-sample]').forEach((btn) => {
-  btn.addEventListener('click', () => loadSample(btn.getAttribute('data-sample')));
 });
 
 document.getElementById('btn-paste').addEventListener('click', () => {

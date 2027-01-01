@@ -219,17 +219,98 @@
       transform: scale(1.012);
     }
 
+    .drop-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-tile);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+      transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+    }
+
+    .drop-icon svg {
+      width: 26px;
+      height: 26px;
+      display: block;
+    }
+
+    .drop-icon .upload-arrow {
+      transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .drop-stage:hover .drop-icon,
+    .drop-stage.dragover .drop-icon {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-deep);
+    }
+
+    .drop-stage:hover .drop-icon .upload-arrow,
+    .drop-stage.dragover .drop-icon .upload-arrow {
+      transform: translateY(-2.5px);
+    }
+
     .drop-title {
-      font-size: clamp(1rem, 2vw, 1.12rem);
-      font-weight: 600;
-      letter-spacing: -0.015em;
+      font-size: clamp(1.04rem, 2.2vw, 1.18rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .drop-hint {
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+      text-align: center;
+      max-width: 340px;
+      line-height: 1.45;
+      margin-top: -0.35rem;
     }
 
     .starter-row {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 0.5rem;
+      gap: 0.55rem;
+      margin-top: 0.25rem;
+    }
+
+    .chip-upload {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--stage);
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      padding: 0.5rem 1.05rem;
+      cursor: pointer;
+      min-height: 40px;
+      box-shadow: var(--shadow-tile);
+      transition: transform 130ms cubic-bezier(0.16, 1, 0.3, 1), border-color 130ms ease, background-color 130ms ease;
+    }
+
+    .chip-upload svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .chip-upload:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      transform: translateY(-1px);
+    }
+
+    .chip-upload:active {
+      transform: translateY(1px);
+      box-shadow: none;
     }
 
     .chip {
@@ -652,10 +733,26 @@
 
     <!-- Empty Drop Stage -->
     <div id="drop-stage" class="drop-stage" role="button" tabindex="0">
-      <div class="drop-title">Drop any file here, or click to pick</div>
+      <div class="drop-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <g class="upload-arrow">
+            <path d="M12 16V5" />
+            <path d="M7.5 9.5L12 5l4.5 4.5" />
+          </g>
+          <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+        </svg>
+      </div>
+      <div class="drop-title">Upload files to melt</div>
+      <p class="drop-hint">Drop files anywhere here, or browse from your device.</p>
       <div class="starter-row">
-        <button type="button" class="chip" data-sample="md">Try Markdown</button>
-        <button type="button" class="chip" data-sample="csv">Try CSV</button>
+        <button type="button" class="chip-upload" id="btn-choose">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <span>Choose files</span>
+        </button>
         <button type="button" class="chip" id="btn-paste">Paste text</button>
       </div>
     </div>
@@ -711,17 +808,6 @@
   </main>
 
   <script>
-    const SAMPLES = {
-      md: {
-        name: 'release-notes.md',
-        text: '# Fresh out the pot\n\nSingle-binary document conversion with **zero** runtime setup.\n\n| Format | Engine |\n| --- | --- |\n| DOCX | native |\n| ODT | native |\n| PDF | native |\n'
-      },
-      csv: {
-        name: 'menu.csv',
-        text: 'Format,Speed,Offline\nMarkdown,4 ms,yes\nHTML,4 ms,yes\nDOCX,18 ms,yes\nODT,16 ms,yes\n'
-      }
-    };
-
     const QUIPS_BY_FMT = {
       md: 'ooh, crispy markdown.',
       html: 'fresh web markup.',
@@ -952,27 +1038,8 @@
       });
     }
 
-    function loadSample(key) {
-      const sample = SAMPLES[key];
-      if (!sample) return;
-      const bytes = new TextEncoder().encode(sample.text);
-      loadedFiles = [{ name: sample.name, bytes }];
-      inputText.value = sample.text;
-      sourceExt = key;
-      editMode = true;
-      dropStage.classList.add('hidden');
-      batchList.classList.add('hidden');
-      sourceBadge.textContent = key.toUpperCase();
-      sourceName.textContent = sample.name;
-      sourceSize.textContent = humanSize(bytes.length);
-      sourcePill.classList.remove('hidden');
-      editorBox.classList.remove('hidden');
-      updateMeltLabel();
-      runMelt();
-    }
-
     dropStage.addEventListener('click', (e) => {
-      if (e.target.closest('button')) return;
+      if (e.target.closest('#btn-paste')) return;
       fileInput.click();
     });
     dropStage.addEventListener('keydown', (e) => {
@@ -980,6 +1047,10 @@
         e.preventDefault();
         fileInput.click();
       }
+    });
+    document.getElementById('btn-choose').addEventListener('click', (e) => {
+      e.stopPropagation();
+      fileInput.click();
     });
     fileInput.addEventListener('change', (e) => ingestFiles(e.target.files));
 
@@ -998,10 +1069,6 @@
     });
     dropStage.addEventListener('drop', (e) => {
       if (e.dataTransfer.files.length) ingestFiles(e.dataTransfer.files);
-    });
-
-    document.querySelectorAll('[data-sample]').forEach((btn) => {
-      btn.addEventListener('click', () => loadSample(btn.getAttribute('data-sample')));
     });
 
     document.getElementById('btn-paste').addEventListener('click', () => {
