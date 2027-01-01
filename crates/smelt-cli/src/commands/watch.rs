@@ -107,6 +107,7 @@ pub fn run(args: &WatchArgs) -> Result<(), SmeltError> {
                 verbose: false,
                 recursive: false,
                 fidelity: false,
+                filter: None,
             };
             match convert::run(&cargs, &theme, ColorChoice::Auto) {
                 Ok(()) => eprintln!("converted: {}", path.display()),

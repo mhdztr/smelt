@@ -779,7 +779,10 @@ fn doctor_reports_engines_and_exits_0() {
     for engine in ["soffice", "tesseract", "pandoc"] {
         assert!(text.contains(engine), "row for {engine}: {text}");
     }
-    assert!(text.contains("smelt M0 uses no external engines"), "{text}");
+    assert!(
+        text.contains("native converters require no external engines"),
+        "{text}"
+    );
 }
 
 #[test]
@@ -1397,4 +1400,27 @@ fn ocr_reports_actionable_error_on_missing_input() {
         err.contains("tesseract") || err.contains("cannot read"),
         "stderr must be actionable: {err}"
     );
+}
+
+#[cfg(feature = "lua")]
+#[test]
+fn lua_filter_transforms_headings() {
+    let dir = TempDir::new("lua-filter");
+    let md = dir.file("note.md", "# hello world\n\nBody text.\n");
+    let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/uppercase-headings.lua");
+    let out = run([
+        "convert",
+        md.to_str().unwrap(),
+        "-t",
+        "html",
+        "-o",
+        "-",
+        "--filter",
+        script.to_str().unwrap(),
+    ]);
+    assert_eq!(code(&out), 0, "stderr: {}", stderr_of(&out));
+    let html = stdout_of(&out);
+    assert!(html.contains("<h1>HELLO WORLD</h1>"), "html: {html}");
+    assert!(html.contains("<p>Body text.</p>"), "html: {html}");
 }

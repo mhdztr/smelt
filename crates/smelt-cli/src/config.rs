@@ -1,35 +1,43 @@
-//! Configuration file support (M4).
+//! Configuration file support (`$XDG_CONFIG_HOME/smelt/config.toml`).
 
 use std::path::PathBuf;
 
-#[derive(Debug, Default, Clone)]
+use serde::Deserialize;
+
+#[derive(Debug, Default, Clone, Deserialize)]
+#[serde(default)]
 pub struct Config {
     pub color: Option<String>,
+    pub cache: Option<bool>,
+    pub ui: UiConfig,
+    pub watch: WatchConfig,
+}
+
+#[derive(Debug, Default, Clone, Deserialize)]
+#[serde(default)]
+pub struct UiConfig {
+    pub port: Option<u16>,
+}
+
+#[derive(Debug, Default, Clone, Deserialize)]
+#[serde(default)]
+pub struct WatchConfig {
+    pub recursive: Option<bool>,
 }
 
 impl Config {
     pub fn load() -> Self {
-        let path = Self::default_path();
-        if let Some(path) = path
-            && let Ok(content) = std::fs::read_to_string(&path)
-        {
-            return Self::parse_str(&content);
-        }
-        Self::default()
+        let Some(path) = Self::default_path() else {
+            return Self::default();
+        };
+        let Ok(content) = std::fs::read_to_string(&path) else {
+            return Self::default();
+        };
+        Self::parse_str(&content)
     }
 
     pub fn parse_str(content: &str) -> Self {
-        for line in content.lines() {
-            let line = line.trim();
-            if let Some(rest) = line.strip_prefix("color") {
-                let rest = rest.trim().strip_prefix('=').unwrap_or("").trim();
-                let val = rest.trim_matches('"').trim_matches('\'').to_string();
-                if !val.is_empty() {
-                    return Self { color: Some(val) };
-                }
-            }
-        }
-        Self::default()
+        toml::from_str(content).unwrap_or_default()
     }
 
     pub fn default_path() -> Option<PathBuf> {
@@ -45,14 +53,28 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parse_config_color() {
-        let cfg = Config::parse_str(r#"color = "always""#);
+    fn parse_config_toml_fields() {
+        let raw = r#"
+color = "always"
+cache = false
+
+[ui]
+port = 9090
+
+[watch]
+recursive = true
+"#;
+        let cfg = Config::parse_str(raw);
         assert_eq!(cfg.color.as_deref(), Some("always"));
+        assert_eq!(cfg.cache, Some(false));
+        assert_eq!(cfg.ui.port, Some(9090));
+        assert_eq!(cfg.watch.recursive, Some(true));
+    }
 
-        let cfg2 = Config::parse_str("color = 'never'");
-        assert_eq!(cfg2.color.as_deref(), Some("never"));
-
-        let empty = Config::parse_str("# comment only");
-        assert_eq!(empty.color, None);
+    #[test]
+    fn parse_invalid_or_empty_falls_back_to_default() {
+        assert_eq!(Config::parse_str("# comment only").color, None);
+        assert_eq!(Config::parse_str("not = [valid toml").color, None);
+        assert_eq!(Config::parse_str("color = 'never'").color.as_deref(), Some("never"));
     }
 }

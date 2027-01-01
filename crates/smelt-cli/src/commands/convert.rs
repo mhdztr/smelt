@@ -22,6 +22,26 @@ fn shared_soffice_pool() -> &'static SofficePool {
     POOL.get_or_init(SofficePool::new)
 }
 
+fn maybe_apply_filter(
+    filter_path: Option<&Path>,
+    doc: smelt_core::Document,
+) -> Result<smelt_core::Document, SmeltError> {
+    let Some(script) = filter_path else {
+        return Ok(doc);
+    };
+    #[cfg(feature = "lua")]
+    {
+        crate::lua_filter::apply(script, doc)
+    }
+    #[cfg(not(feature = "lua"))]
+    {
+        let _ = script;
+        Err(SmeltError::unsupported(
+            "lua filter support is not compiled into this build",
+        ))
+    }
+}
+
 fn is_soffice_format(fmt: Format) -> bool {
     matches!(
         fmt,
@@ -128,6 +148,7 @@ fn run_stdin(args: &ConvertArgs, theme: &Theme) -> Result<(), SmeltError> {
     let started = Instant::now();
     let doc = read_document(source, &bytes)
         .map_err(|e| SmeltError::new(exit_code_for(&e), format!("failed: stdin ({e})")))?;
+    let doc = maybe_apply_filter(args.filter.as_deref(), doc)?;
     let out = target_writer(target)?
         .write(&doc, target)
         .map_err(|e| SmeltError::new(exit_code_for_write(&e), format!("failed: stdin ({e})")))?;
@@ -230,6 +251,7 @@ fn run_file(args: &ConvertArgs, theme: &Theme, input: &Path) -> Result<(), Smelt
                 )
             })?
         };
+        let doc = maybe_apply_filter(args.filter.as_deref(), doc)?;
         let out = target_writer(target)?.write(&doc, target).map_err(|e| {
             SmeltError::new(
                 exit_code_for_write(&e),

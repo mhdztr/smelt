@@ -48,7 +48,7 @@ pub fn run(theme: &Theme) -> Result<(), SmeltError> {
     }
 
     println!();
-    println!("smelt M0 uses no external engines; these are reported for future milestones.");
+    println!("native converters require no external engines; optional tools accelerate legacy formats.");
     Ok(())
 }
 

@@ -111,6 +111,10 @@ pub struct ConvertArgs {
     /// Print structural IDM fidelity report after converting
     #[arg(long)]
     pub fidelity: bool,
+
+    /// Path to a Lua IDM filter script defining filter(doc)
+    #[arg(long, value_name = "SCRIPT")]
+    pub filter: Option<PathBuf>,
 }
 
 #[derive(Debug, Args)]

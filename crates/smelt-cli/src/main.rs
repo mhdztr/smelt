@@ -7,6 +7,8 @@ mod cli;
 mod commands;
 mod config;
 mod engine;
+#[cfg(feature = "lua")]
+mod lua_filter;
 mod ui;
 
 use std::process::ExitCode;

@@ -10,6 +10,10 @@ repository.workspace = true
 name = "smelt"
 path = "src/main.rs"
 
+[features]
+default = ["lua"]
+lua = ["dep:mlua"]
+
 [dependencies]
 smelt-core = { path = "../smelt-core", features = ["native-full"] }
 smelt-formats = { path = "../smelt-formats" }
@@ -20,8 +24,11 @@ clap_mangen = "0.2"
 indicatif = "0.18"
 owo-colors = "4"
 rayon = "1"
+serde = { version = "1", features = ["derive"] }
 sha2 = "0.10"
 hex = "0.4"
 serde_json = "1"
+toml = "0.8"
 walkdir = "2"
 notify = "8"
+mlua = { version = "0.10", features = ["lua54", "vendored", "serialize"], optional = true }
