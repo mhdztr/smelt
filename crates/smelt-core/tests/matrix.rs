@@ -60,7 +60,10 @@ fn validate_entity(s: &str, ctx: &str) {
     while let Some(amp) = rest.find('&') {
         let after = &rest[amp + 1..];
         let Some(semi) = after.find(';') else {
-            panic!("{ctx}: unterminated entity reference near {:?}", &after[..after.len().min(20)]);
+            panic!(
+                "{ctx}: unterminated entity reference near {:?}",
+                &after[..after.len().min(20)]
+            );
         };
         let ent = &after[..semi];
         let valid = matches!(ent, "amp" | "lt" | "gt" | "quot" | "apos")
@@ -153,7 +156,10 @@ fn assert_well_formed_xml(bytes: &[u8], ctx: &str) {
                 }
                 i += 1;
             }
-            assert!(quote.is_none(), "{ctx}: unclosed attribute quote at byte {lt}");
+            assert!(
+                quote.is_none(),
+                "{ctx}: unclosed attribute quote at byte {lt}"
+            );
             let gt = gt_rel.unwrap_or_else(|| panic!("{ctx}: unclosed start tag at byte {lt}"));
             let raw_tag = &after[1..gt];
             let (inner, self_closing) = match raw_tag.trim_end().strip_suffix('/') {
@@ -185,7 +191,10 @@ fn assert_well_formed_xml(bytes: &[u8], ctx: &str) {
                     .find(q)
                     .unwrap_or_else(|| panic!("{ctx}: unterminated attr {attr_name} in <{name}>"));
                 let val = &rest_val[..end_q];
-                assert!(!val.contains('<'), "{ctx}: '<' in attr {attr_name} of <{name}>");
+                assert!(
+                    !val.contains('<'),
+                    "{ctx}: '<' in attr {attr_name} of <{name}>"
+                );
                 validate_entity(val, ctx);
                 attrs = rest_val[end_q + 1..].trim_start();
             }
@@ -255,10 +264,7 @@ fn validate_output(fmt: Format, bytes: &[u8], ctx: &str) {
     if fmt == Format::Pdf {
         let loaded =
             LopdfDoc::load_mem(bytes).unwrap_or_else(|e| panic!("{ctx}: invalid PDF: {e}"));
-        assert!(
-            !loaded.get_pages().is_empty(),
-            "{ctx}: PDF has zero pages"
-        );
+        assert!(!loaded.get_pages().is_empty(), "{ctx}: PDF has zero pages");
     }
     let doc = read_document(fmt, bytes)
         .unwrap_or_else(|e| panic!("{ctx}: failed to re-read {fmt:?}: {e}"));

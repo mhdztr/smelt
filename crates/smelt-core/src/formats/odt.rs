@@ -67,7 +67,10 @@ impl Reader for OdtReader {
 }
 
 fn is_tag(full_tag: &str, name: &str) -> bool {
-    if let Some(rest) = full_tag.strip_prefix('<').and_then(|s| s.strip_prefix(name)) {
+    if let Some(rest) = full_tag
+        .strip_prefix('<')
+        .and_then(|s| s.strip_prefix(name))
+    {
         return rest
             .as_bytes()
             .first()

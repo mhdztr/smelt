@@ -1512,7 +1512,8 @@ mod tests {
 
         let cmap_body = doc.add_object(Stream::new(
             Dictionary::new(),
-            b"beginbfchar\n<01><0048> <02><0065> <03><006C> <04><006F> <05><0020>\nendbfchar".to_vec(),
+            b"beginbfchar\n<01><0048> <02><0065> <03><006C> <04><006F> <05><0020>\nendbfchar"
+                .to_vec(),
         ));
         let font_f2 = doc.add_object(Dictionary::from_iter(vec![
             ("Type", "Font".into()),
@@ -1538,7 +1539,8 @@ mod tests {
         ]));
         let res_id = doc.add_object(Dictionary::from_iter(vec![("Font", fonts_id.into())]));
 
-        let content = b"BT 56.8 778.989 Td /F1 24 Tf [<01>1<02030405>-1<060705>-1<08090A0402>] TJ ET\n\
+        let content =
+            b"BT 56.8 778.989 Td /F1 24 Tf [<01>1<02030405>-1<060705>-1<08090A0402>] TJ ET\n\
                         BT 56.8 748.589 Td /F2 12 Tf [<010203030405>] TJ ET\n\
                         BT 86.45 748.589 Td /F3 12 Tf [<0102030405>] TJ ET";
         let c_id = doc.add_object(Stream::new(Dictionary::new(), content.to_vec()));
@@ -1587,9 +1589,8 @@ mod tests {
 
     #[test]
     fn cmap_array_bfrange_decodes() {
-        let cmap = parse_tounicode_cmap(
-            b"1 beginbfrange\n<01> <03> [<0041> <0042> <0043>]\nendbfrange\n",
-        );
+        let cmap =
+            parse_tounicode_cmap(b"1 beginbfrange\n<01> <03> [<0041> <0042> <0043>]\nendbfrange\n");
         assert_eq!(cmap.get(&[0x01][..]).map(String::as_str), Some("A"));
         assert_eq!(cmap.get(&[0x02][..]).map(String::as_str), Some("B"));
         assert_eq!(cmap.get(&[0x03][..]).map(String::as_str), Some("C"));

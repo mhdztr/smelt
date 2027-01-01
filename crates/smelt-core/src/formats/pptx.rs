@@ -573,7 +573,11 @@ fn core_xml(meta: &Metadata) -> String {
 fn presentation_xml(count: usize) -> String {
     let mut ids = String::new();
     for i in 1..=count {
-        ids.push_str(&format!("<p:sldId id=\"{}\" r:id=\"rId{}\"/>", 255 + i, i + 2));
+        ids.push_str(&format!(
+            "<p:sldId id=\"{}\" r:id=\"rId{}\"/>",
+            255 + i,
+            i + 2
+        ));
     }
     format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\

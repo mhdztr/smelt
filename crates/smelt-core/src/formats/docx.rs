@@ -818,7 +818,10 @@ mod tests {
             .unwrap()
             .read_to_string(&mut doc_xml)
             .unwrap();
-        assert!(doc_xml.contains("</w:pBdr></w:pPr>"), "bad rule xml: {doc_xml}");
+        assert!(
+            doc_xml.contains("</w:pBdr></w:pPr>"),
+            "bad rule xml: {doc_xml}"
+        );
         assert!(!doc_xml.contains("</w:pPr></w:pPr>"));
         assert!(doc_xml.contains("hithere"));
         assert!(!doc_xml.contains('\x00') && !doc_xml.contains('\x0C'));
