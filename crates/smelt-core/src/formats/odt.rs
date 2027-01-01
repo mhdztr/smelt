@@ -66,6 +66,16 @@ impl Reader for OdtReader {
     }
 }
 
+fn is_tag(full_tag: &str, name: &str) -> bool {
+    if let Some(rest) = full_tag.strip_prefix('<').and_then(|s| s.strip_prefix(name)) {
+        return rest
+            .as_bytes()
+            .first()
+            .is_some_and(|b| matches!(b, b'>' | b'/' | b' ' | b'\t' | b'\r' | b'\n'));
+    }
+    false
+}
+
 fn parse_odt_body(xml: &str) -> Vec<Block> {
     let mut blocks = Vec::new();
     let body_start = match xml.find("<office:text") {
@@ -94,8 +104,13 @@ fn parse_odt_body(xml: &str) -> Vec<Block> {
             None => break,
         };
         let full_tag = &body_xml[next_tag_start..tag_open_end];
+        let self_closing = full_tag.trim_end().ends_with("/>");
 
-        if full_tag.starts_with("<text:h") {
+        if is_tag(full_tag, "text:h") {
+            if self_closing {
+                cursor = tag_open_end;
+                continue;
+            }
             let end_tag = "</text:h>";
             if let Some(close_idx) = body_xml[tag_open_end..].find(end_tag) {
                 let inner_end = tag_open_end + close_idx;
@@ -111,7 +126,11 @@ fn parse_odt_body(xml: &str) -> Vec<Block> {
                 cursor = inner_end + end_tag.len();
                 continue;
             }
-        } else if full_tag.starts_with("<text:p") {
+        } else if is_tag(full_tag, "text:p") {
+            if self_closing {
+                cursor = tag_open_end;
+                continue;
+            }
             let end_tag = "</text:p>";
             if let Some(close_idx) = body_xml[tag_open_end..].find(end_tag) {
                 let inner_end = tag_open_end + close_idx;
@@ -123,7 +142,11 @@ fn parse_odt_body(xml: &str) -> Vec<Block> {
                 cursor = inner_end + end_tag.len();
                 continue;
             }
-        } else if full_tag.starts_with("<table:table") {
+        } else if is_tag(full_tag, "table:table") {
+            if self_closing {
+                cursor = tag_open_end;
+                continue;
+            }
             let end_tag = "</table:table>";
             if let Some(close_idx) = body_xml[tag_open_end..].find(end_tag) {
                 let inner_end = tag_open_end + close_idx;
@@ -134,7 +157,11 @@ fn parse_odt_body(xml: &str) -> Vec<Block> {
                 cursor = inner_end + end_tag.len();
                 continue;
             }
-        } else if full_tag.starts_with("<text:list") {
+        } else if is_tag(full_tag, "text:list") {
+            if self_closing {
+                cursor = tag_open_end;
+                continue;
+            }
             let end_tag = "</text:list>";
             if let Some(close_idx) = body_xml[tag_open_end..].find(end_tag) {
                 let inner_end = tag_open_end + close_idx;
@@ -474,84 +501,85 @@ fn build_content_xml(doc: &Document) -> String {
     );
 
     for block in &doc.blocks {
-        match block {
-            Block::Heading { level, inlines } => {
-                xml.push_str(&format!("<text:h text:outline-level=\"{level}\">"));
-                serialize_inlines(&mut xml, inlines, false, false);
-                xml.push_str("</text:h>\n");
-            }
-            Block::Paragraph { inlines } => {
-                xml.push_str("<text:p>");
-                serialize_inlines(&mut xml, inlines, false, false);
-                xml.push_str("</text:p>\n");
-            }
-            Block::CodeBlock { text, .. } => {
-                for line in text.lines() {
-                    xml.push_str("<text:p>");
-                    escape_xml_to(&mut xml, line);
-                    xml.push_str("</text:p>\n");
-                }
-            }
-            Block::List { items, .. } => {
-                xml.push_str("<text:list>\n");
-                for item in items {
-                    xml.push_str("<text:list-item>\n");
-                    for b in item {
-                        if let Block::Paragraph { inlines } = b {
-                            xml.push_str("<text:p>");
-                            serialize_inlines(&mut xml, inlines, false, false);
-                            xml.push_str("</text:p>\n");
-                        }
-                    }
-                    xml.push_str("</text:list-item>\n");
-                }
-                xml.push_str("</text:list>\n");
-            }
-            Block::Table { header, rows, .. } => {
-                xml.push_str("<table:table>\n");
-                // Header row
-                xml.push_str("<table:table-row>\n");
-                for cell in header {
-                    xml.push_str("<table:table-cell><text:p>");
-                    serialize_inlines(&mut xml, cell, true, false);
-                    xml.push_str("</text:p></table:table-cell>\n");
-                }
-                xml.push_str("</table:table-row>\n");
-                // Body rows
-                for row in rows {
-                    xml.push_str("<table:table-row>\n");
-                    for cell in row {
-                        xml.push_str("<table:table-cell><text:p>");
-                        serialize_inlines(&mut xml, cell, false, false);
-                        xml.push_str("</text:p></table:table-cell>\n");
-                    }
-                    xml.push_str("</table:table-row>\n");
-                }
-                xml.push_str("</table:table-row>\n");
-                xml.push_str("</table:table>\n");
-            }
-            Block::Blockquote { blocks } => {
-                for b in blocks {
-                    if let Block::Paragraph { inlines } = b {
-                        xml.push_str("<text:p>");
-                        serialize_inlines(&mut xml, inlines, false, true);
-                        xml.push_str("</text:p>\n");
-                    }
-                }
-            }
-            Block::Image { alt, .. } => {
-                xml.push_str("<text:p>[Image: ");
-                escape_xml_to(&mut xml, alt);
-                xml.push_str("]</text:p>\n");
-            }
-            Block::Rule => {
-                xml.push_str("<text:p>----------------------------------------</text:p>\n");
-            }
-        }
+        serialize_odt_block(&mut xml, block, false);
     }
 
     xml.push_str("</office:text>\n</office:body>\n</office:document-content>");
     xml
+}
+
+fn serialize_odt_block(xml: &mut String, block: &Block, default_italic: bool) {
+    match block {
+        Block::Heading { level, inlines } => {
+            xml.push_str(&format!("<text:h text:outline-level=\"{level}\">"));
+            serialize_inlines(xml, inlines, false, default_italic);
+            xml.push_str("</text:h>\n");
+        }
+        Block::Paragraph { inlines } => {
+            xml.push_str("<text:p>");
+            serialize_inlines(xml, inlines, false, default_italic);
+            xml.push_str("</text:p>\n");
+        }
+        Block::CodeBlock { text, .. } => {
+            for line in text.lines() {
+                xml.push_str("<text:p>");
+                escape_xml_to(xml, line);
+                xml.push_str("</text:p>\n");
+            }
+        }
+        Block::List { items, .. } => {
+            xml.push_str("<text:list>\n");
+            for item in items {
+                xml.push_str("<text:list-item>\n");
+                for b in item {
+                    serialize_odt_block(xml, b, default_italic);
+                }
+                xml.push_str("</text:list-item>\n");
+            }
+            xml.push_str("</text:list>\n");
+        }
+        Block::Table { header, rows, .. } => {
+            let cols = header.len().max(rows.first().map_or(0, Vec::len));
+            xml.push_str("<table:table>\n");
+            if cols > 0 {
+                xml.push_str(&format!(
+                    "<table:table-column table:number-columns-repeated=\"{cols}\"/>\n"
+                ));
+            }
+            // Header row
+            xml.push_str("<table:table-row>\n");
+            for cell in header {
+                xml.push_str("<table:table-cell><text:p>");
+                serialize_inlines(xml, cell, true, default_italic);
+                xml.push_str("</text:p></table:table-cell>\n");
+            }
+            xml.push_str("</table:table-row>\n");
+            // Body rows
+            for row in rows {
+                xml.push_str("<table:table-row>\n");
+                for cell in row {
+                    xml.push_str("<table:table-cell><text:p>");
+                    serialize_inlines(xml, cell, false, default_italic);
+                    xml.push_str("</text:p></table:table-cell>\n");
+                }
+                xml.push_str("</table:table-row>\n");
+            }
+            xml.push_str("</table:table>\n");
+        }
+        Block::Blockquote { blocks } => {
+            for b in blocks {
+                serialize_odt_block(xml, b, true);
+            }
+        }
+        Block::Image { alt, .. } => {
+            xml.push_str("<text:p>[Image: ");
+            escape_xml_to(xml, alt);
+            xml.push_str("]</text:p>\n");
+        }
+        Block::Rule => {
+            xml.push_str("<text:p>----------------------------------------</text:p>\n");
+        }
+    }
 }
 
 fn serialize_inlines(xml: &mut String, inlines: &[Inline], bold: bool, italic: bool) {
@@ -609,16 +637,7 @@ fn extract_attr(tag: &str, attr: &str) -> Option<String> {
 }
 
 fn escape_xml_to(out: &mut String, s: &str) {
-    for c in s.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&apos;"),
-            _ => out.push(c),
-        }
-    }
+    super::escape_xml_to(out, s);
 }
 
 fn decode_xml_entities(s: &str) -> String {
@@ -702,5 +721,28 @@ mod tests {
             }
             other => panic!("expected Table, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn odt_table_xml_has_balanced_rows_and_skips_self_closing_p() {
+        let xml = r#"<office:text><text:p text:style-name="Empty"/><text:h text:outline-level="2">Second</text:h></office:text>"#;
+        let blocks = parse_odt_body(xml);
+        assert_eq!(blocks.len(), 1);
+        assert!(matches!(blocks[0], Block::Heading { level: 2, .. }));
+
+        let doc = Document {
+            meta: Metadata::default(),
+            blocks: vec![Block::Table {
+                header: vec![vec![Inline::Text("A".to_string())]],
+                rows: vec![vec![vec![Inline::Text("1".to_string())]]],
+                align: vec![Align::None],
+            }],
+        };
+        let content = build_content_xml(&doc);
+        assert_eq!(
+            content.matches("<table:table-row>").count(),
+            content.matches("</table:table-row>").count()
+        );
+        assert!(content.contains("<table:table-column table:number-columns-repeated=\"1\"/>"));
     }
 }
