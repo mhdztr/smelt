@@ -128,6 +128,8 @@ impl Format {
                 | Format::Tsv
                 | Format::Docx
                 | Format::Odt
+                | Format::Xlsx
+                | Format::Ods
                 | Format::Epub
                 | Format::Pdf
                 | Format::Rtf
@@ -147,6 +149,8 @@ impl Format {
                 | Format::Tsv
                 | Format::Docx
                 | Format::Odt
+                | Format::Xlsx
+                | Format::Ods
                 | Format::Epub
                 | Format::Pdf
                 | Format::Rtf

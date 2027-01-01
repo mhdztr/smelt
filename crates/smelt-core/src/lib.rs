@@ -48,6 +48,10 @@ pub fn reader_for(fmt: Format) -> Option<&'static dyn Reader> {
         Format::Docx => Some(&formats::docx::DocxReader),
         #[cfg(feature = "odt")]
         Format::Odt => Some(&formats::odt::OdtReader),
+        #[cfg(feature = "xlsx")]
+        Format::Xlsx => Some(&formats::xlsx::XlsxReader),
+        #[cfg(feature = "ods")]
+        Format::Ods => Some(&formats::ods::OdsReader),
         #[cfg(feature = "epub")]
         Format::Epub => Some(&formats::epub::EpubReader),
         #[cfg(feature = "pdf")]
@@ -72,6 +76,10 @@ pub fn writer_for(fmt: Format) -> Option<&'static dyn Writer> {
         Format::Docx => Some(&formats::docx::DocxWriter),
         #[cfg(feature = "odt")]
         Format::Odt => Some(&formats::odt::OdtWriter),
+        #[cfg(feature = "xlsx")]
+        Format::Xlsx => Some(&formats::xlsx::XlsxWriter),
+        #[cfg(feature = "ods")]
+        Format::Ods => Some(&formats::ods::OdsWriter),
         #[cfg(feature = "epub")]
         Format::Epub => Some(&formats::epub::EpubWriter),
         #[cfg(feature = "pdf")]
@@ -137,15 +145,28 @@ mod tests {
             assert!(reader_for(Format::Odt).is_some());
             assert!(writer_for(Format::Odt).is_some());
         }
+        #[cfg(feature = "xlsx")]
+        {
+            assert!(reader_for(Format::Xlsx).is_some());
+            assert!(writer_for(Format::Xlsx).is_some());
+        }
+        #[cfg(feature = "ods")]
+        {
+            assert!(reader_for(Format::Ods).is_some());
+            assert!(writer_for(Format::Ods).is_some());
+        }
         for fmt in [
             #[cfg(not(feature = "docx"))]
             Format::Docx,
             #[cfg(not(feature = "odt"))]
             Format::Odt,
+            #[cfg(not(feature = "xlsx"))]
+            Format::Xlsx,
+            #[cfg(not(feature = "ods"))]
             Format::Ods,
             Format::Odp,
-            Format::Xlsx,
             Format::Pptx,
+            Format::Mobi,
             Format::Unknown,
         ] {
             assert!(reader_for(fmt).is_none(), "reader for {fmt:?}");
@@ -169,7 +190,7 @@ mod tests {
     /// CLI keeps exit code 3, never `ReadError::Parse` (exit 1).
     #[test]
     fn read_document_reports_unsupported_without_a_reader() {
-        let err = read_document(Format::Ods, b"not an ods").expect_err("unsupported");
+        let err = read_document(Format::Mobi, b"not a mobi").expect_err("unsupported");
         assert!(err.is_unsupported());
     }
 }

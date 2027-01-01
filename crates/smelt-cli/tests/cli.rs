@@ -975,13 +975,17 @@ fn html_extension_without_any_markup_still_converts_as_html() {
 
 #[test]
 fn opendocument_spreadsheet_reports_its_own_format() {
-    // An ODS is not an ODT: the exit-3 message must name the right format.
+    // An ODS is detected as Ods (not ODT), and an invalid ODS archive fails
+    // with a readable error instead of mislabeling the format.
     let dir = TempDir::new("ods");
     let path = dir.path().join("sheet.ods");
     fs::write(&path, minimal_ods_zip()).expect("fixture written");
-    let out = run(["convert", path.to_str().unwrap(), "-t", "md"]);
+    let info = run(["info", path.to_str().unwrap()]);
+    assert_eq!(code(&info), 0, "stderr: {}", stderr_of(&info));
+    assert!(stdout_of(&info).contains("Ods"), "stdout: {}", stdout_of(&info));
 
-    assert_eq!(code(&out), 3, "stderr: {}", stderr_of(&out));
+    let out = run(["convert", path.to_str().unwrap(), "-t", "md"]);
+    assert_eq!(code(&out), 1, "stderr: {}", stderr_of(&out));
     let err = stderr_of(&out);
     assert!(err.contains("sheet.ods"), "stderr: {err}");
 }
@@ -1435,6 +1439,31 @@ fn ocr_reports_actionable_error_on_missing_input() {
         err.contains("tesseract") || err.contains("cannot read"),
         "stderr must be actionable: {err}"
     );
+}
+
+#[test]
+fn xlsx_to_pdf_and_ods_roundtrip_via_cli() {
+    let dir = TempDir::new("xlsx-cli");
+    let csv = dir.file("sales.csv", "Item,Amount\nWidget,42\nGadget,99\n");
+    let xlsx = dir.path().join("sales.xlsx");
+    let pdf = dir.path().join("sales.pdf");
+    let ods = dir.path().join("sales.ods");
+
+    let out1 = run(["convert", csv.to_str().unwrap(), "-o", xlsx.to_str().unwrap()]);
+    assert_eq!(code(&out1), 0, "csv->xlsx stderr: {}", stderr_of(&out1));
+
+    let out2 = run(["convert", xlsx.to_str().unwrap(), "-o", pdf.to_str().unwrap()]);
+    assert_eq!(code(&out2), 0, "xlsx->pdf stderr: {}", stderr_of(&out2));
+    assert!(fs::read(&pdf).expect("pdf readable").starts_with(b"%PDF-"));
+
+    let out3 = run(["convert", xlsx.to_str().unwrap(), "-o", ods.to_str().unwrap()]);
+    assert_eq!(code(&out3), 0, "xlsx->ods stderr: {}", stderr_of(&out3));
+
+    let out4 = run(["convert", ods.to_str().unwrap(), "-t", "csv", "-o", "-"]);
+    assert_eq!(code(&out4), 0, "ods->csv stderr: {}", stderr_of(&out4));
+    let csv_out = stdout_of(&out4);
+    assert!(csv_out.contains("Widget,42"), "got: {csv_out}");
+    assert!(csv_out.contains("Gadget,99"), "got: {csv_out}");
 }
 
 #[cfg(feature = "lua")]
