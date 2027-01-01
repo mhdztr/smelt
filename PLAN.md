@@ -117,10 +117,10 @@ are fully wired.
 
 - Embedded Lua filters (mlua, vendored) for user-defined IDM transforms.
 - Shell completion polish, `man` subcommand (clap_mangen), config file.
-- Packaging GA: AUR packages published, release tarballs with static
-  binaries for Linux x86_64/aarch64.
-- Acceptance: Lua filter example runs; `smelt man` emits roff; AUR packages
-  build on a clean chroot.
+- Packaging GA: PyPI binary package (`smelt-doc` via maturin) and release
+  tarballs with static binaries for Linux x86_64/aarch64.
+- Acceptance: Lua filter example runs; `smelt man` emits roff; PyPI wheel
+  builds cleanly with maturin.
 
 Status: **M1-M5 engineering complete locally** (native PDF stream/CMap extraction,
 searchable PDF `3 Tr` text-layer injection, bounded `SofficePool` workers,
@@ -128,8 +128,8 @@ event-driven `notify` `watch`, LCS `diff`, IDM `--fidelity`, lazy vendored
 `mlua` `--filter`, full TOML `config.toml`, static `musl` CI targets,
 minimalist Foundry TUI with live `web [w]` toggle, and unified Warm Studio
 Paper / Cast Iron Crucible browser client across `smelt ui` and `demo/`).
-AUR PKGBUILDs remain versioned for `2.0.0` with placeholder checksums pending
-release asset publication. Embedded Lua filters are now implemented.
+PyPI packaging (`pyproject.toml` + `maturin` workflow) is prepared for
+`smelt-doc`. Embedded Lua filters are now implemented.
 
 ### M5 -- ship (complete locally)
 
@@ -160,9 +160,9 @@ release artifacts -- no backend conversion server.
 - **Release (`v*` tags)**: publishes `smelt-x86_64-unknown-linux-gnu.tar.gz`,
   `smelt-aarch64-unknown-linux-gnu.tar.gz` (built via `cross`), and
   `smelt-wasm-web-pkg.tar.gz` to the GitHub release.
-- **Packaging/docs**: AUR PKGBUILDs and AUR runbook bumped to 2.0.0; checksums
-  remain placeholders until release assets are published. `smelt-bin` remains
-  x86_64-only in packaging while aarch64 release artifacts are published.
+- **Packaging/docs**: PyPI packaging (`pyproject.toml` + `docs/PYPI.md`)
+  prepared using `maturin` (`bindings = "bin"`) for `smelt-doc`, installing
+  the `smelt` binary via `uv tool install`, `pipx`, or `pip`.
 
 Acceptance (local): `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
 `cargo test --workspace`, and `cargo check -p smelt-wasm --target wasm32-unknown-unknown`

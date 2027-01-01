@@ -122,7 +122,7 @@ Smoke: `cargo run -q -p smelt-cli -- --help` and
 
 ## Style rules
 
-- **No emojis in any file**: code, docs, commit messages, PKGBUILDs, help
+- **No emojis in any file**: code, docs, commit messages, packaging files, help
   text. Sanctioned glyphs only: `✓ ✗ ▪ » ─` and box-drawing (`│ ┌ ┐ └ ┘`).
   The CLI auto-falls back to `[ok] [fail] * > -` on non-unicode terminals
   (`ui.rs`), but the source stays glyph-clean.
@@ -135,7 +135,7 @@ Smoke: `cargo run -q -p smelt-cli -- --help` and
 ## Commit style
 
 Conventional commits (`feat(cli): ...`, `fix(core): ...`, `docs: ...`,
-`chore(aur): ...`, `test: ...`). No emojis in messages. Keep the commit
+`chore(pypi): ...`, `test: ...`). No emojis in messages. Keep the commit
 granularity of the initial sequence: one logical change per commit, docs
 sync included.
 

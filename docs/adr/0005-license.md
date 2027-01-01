@@ -6,7 +6,7 @@ Status: accepted
 
 smelt statically links third-party C libraries (ADR 0001), so the license
 of those libraries interacts with distribution. The project also wants the
-lowest-friction license for AUR/homebrew/corporate adoption.
+lowest-friction license for PyPI/homebrew/corporate adoption.
 
 ## Decision
 
@@ -28,7 +28,7 @@ Compatibility notes for the statically linked libraries:
 
 ## Consequences
 
-- No copyleft contagion; AUR `license=(MIT)` is accurate for the smelt
+- No copyleft contagion; PyPI MIT license metadata is accurate for the smelt
   source package.
 - Third-party notices become a required release artifact once FFI lands;
   tracked in PLAN.md M2/M3 milestones.

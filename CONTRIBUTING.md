@@ -62,4 +62,4 @@ printf '# Hi\n\n**bold**\n' | cargo run -q -p smelt-cli -- convert - -t html
 
 ## Commits
 
-Conventional commits, one logical change each: `feat(cli): ...`, `fix(core): ...`, `docs: ...`, `chore(aur): ...`, `test: ...`. No emoji in messages. Keep docs sync in the same commit as the behavior change.
+Conventional commits, one logical change each: `feat(cli): ...`, `fix(core): ...`, `docs: ...`, `chore(pypi): ...`, `test: ...`. No emoji in messages. Keep docs sync in the same commit as the behavior change.

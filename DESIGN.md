@@ -7,9 +7,9 @@ color unconditionally.
 
 ## Doc style rules (this repository)
 
-1. **No emojis in any file**: code, docs, commit messages, PKGBUILDs,
+1. **No emojis in any file**: code, docs, commit messages, packaging files,
    completions, help text. Not one. The rationale: output must be safe in
-   every terminal, pipe, and AUR page, and emoji are noise in a tool whose
+   every terminal, pipe, and package page, and emoji are noise in a tool whose
    job is precise text.
 2. **No em dashes (U+2014)**: use `-`, `--`, `:`, or `·`.
 3. The CLI sanctioned non-ASCII glyphs are `✓`, `✗`, `▪`, `»`, `─` and

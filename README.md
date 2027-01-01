@@ -68,8 +68,8 @@ cargo build --release
 cargo install --path crates/smelt-cli   # installs the `smelt` binary
 ```
 
-Arch Linux: AUR packages (`smelt`, `smelt-bin`, `smelt-git`) are planned;
-see [docs/AUR.md](docs/AUR.md) for the publish runbook.
+Python packaging (`smelt-doc` via PyPI) is prepared; see `docs/PYPI.md` for
+the publish runbook.
 
 ## Release artifacts
 
